@@ -285,15 +285,70 @@ function pip(): string {
   )
 }
 
-/** A gem block: a teal block with a white diamond, which bobs a little. */
-function gemBlock(x: number, y: number, delay: number): string {
+/**
+ * A star block: a golden block with a white star that bobs gently. Every few seconds it gives a little bump and a
+ * sparkle floats up out of it. `delay` offsets its timing from the other blocks.
+ */
+function starBlock(x: number, y: number, delay: number): string {
+  const left = x * 8
+  const top = y * 8
+  const cx = left + 16
+  const cy = top + 16
+  const star = (r: number) => {
+    const pts: string[] = []
+    for (let i = 0; i < 10; i += 1) {
+      const a = (Math.PI / 5) * i - Math.PI / 2
+      const rr = i % 2 === 0 ? r : r * 0.45
+      pts.push(`${r1(Math.cos(a) * rr)} ${r1(Math.sin(a) * rr)}`)
+    }
+    return `M${pts.join('L')}Z`
+  }
   return (
-    `<g class="m-bob" style="animation-delay:-${delay}s">` +
-    px(x, y, 4, 4, '#2fa3a0') +
-    px(x, y, 4, 1, '#5fd0c8') +
-    px(x + 1, y + 1, 2, 2, '#ffffff') +
-    px(x + 3, y + 1, 1, 3, '#1f7a78') +
-    `</g>`
+    `<g class="m-bob" style="animation-delay:-${delay}s"><g class="m-bump" style="animation-delay:-${delay}s">` +
+    px(x, y, 4, 4, '#f5c542') +
+    px(x, y, 4, 1, '#ffe08a') +
+    px(x + 3, y + 1, 1, 3, '#c9932a') +
+    px(x, y + 3, 4, 1, '#c9932a') +
+    `<path transform="translate(${cx} ${cy})" d="${star(10)}" fill="#ffffff"/>` +
+    `</g>` +
+    `<g transform="translate(${cx} ${top})"><g class="m-sparkle" style="animation-delay:-${delay}s">` +
+    `<path d="${star(7)}" fill="#fff6c2"/>` +
+    `</g></g></g>`
+  )
+}
+
+/**
+ * A hollow tree stump standing on the grass at (x, ground). Every so often a friendly snapping flower peeks out of it,
+ * opens and closes its petals a few times, and ducks back in. The stump's front hides the flower while it is inside.
+ */
+function stumpWithFlower(x: number, ground: number): string {
+  const w = 80
+  const h = 96
+  const top = ground - h
+  const mid = x + w / 2
+  const flower =
+    `<g transform="translate(${mid} ${top})"><g class="m-peek">` +
+    `<rect x="-4" y="-40" width="8" height="64" fill="#3c9a3c"/>` +
+    `<rect x="4" y="-14" width="16" height="8" fill="#55c25a"/><rect x="-20" y="-2" width="16" height="8" fill="#55c25a"/>` +
+    `<g transform="translate(0 -52)"><g class="m-snap">` +
+    `<rect x="-22" y="-18" width="44" height="16" rx="6" fill="#ff8fb8"/>` +
+    `<rect x="-22" y="2" width="44" height="16" rx="6" fill="#ff8fb8"/>` +
+    `</g>` +
+    `<rect x="-10" y="-8" width="20" height="16" rx="4" fill="#ffd23f"/>` +
+    `<rect x="-5" y="-4" width="3" height="4" fill="#2a2233"/><rect x="2" y="-4" width="3" height="4" fill="#2a2233"/>` +
+    `</g></g></g>`
+  return (
+    // The dark hollow, then the flower inside it, then the stump's front, which covers the flower when it is down.
+    `<rect x="${x + 8}" y="${top - 8}" width="${w - 16}" height="16" fill="#3b2418"/>` +
+    // Clipped at the grass line, so the tucked-away stem never shows through the soil.
+    `<clipPath id="m-above"><rect width="${W}" height="${ground}"/></clipPath>` +
+    `<g clip-path="url(#m-above)">${flower}</g>` +
+    `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="#8a5a3c"/>` +
+    `<rect x="${x}" y="${top}" width="${w}" height="12" fill="#c49a6c"/>` +
+    `<rect x="${x + 12}" y="${top + 2}" width="${w - 24}" height="6" fill="#3b2418"/>` +
+    `<rect x="${x + 14}" y="${top + 24}" width="6" height="56" fill="#6b4029"/>` +
+    `<rect x="${x + 44}" y="${top + 32}" width="6" height="48" fill="#6b4029"/>` +
+    `<rect x="${x + w - 10}" y="${top + 18}" width="6" height="64" fill="#a8774f"/>`
   )
 }
 
@@ -321,8 +376,9 @@ export function pixelMeadowSvg(): string {
   const ledges =
     `<rect x="${44 * 8}" y="${78 * 8}" width="${20 * 8}" height="32" fill="url(#m-brick)"/>` +
     `<rect x="${140 * 8}" y="${70 * 8}" width="${24 * 8}" height="32" fill="url(#m-brick)"/>` +
-    gemBlock(52, 66, 0) +
-    gemBlock(150, 58, 1.2)
+    starBlock(48, 66, 0) +
+    starBlock(56, 66, 2.3) +
+    starBlock(150, 58, 4.1)
   const gems = gem(300, 520, 0) + gem(1240, 470, 0.8) + gem(760, 420, 1.6) + gem(980, 600, 2.4)
   const windmill =
     `<g transform="translate(1370 610)">` +
@@ -348,6 +404,15 @@ export function pixelMeadowSvg(): string {
     `.m-drift-b{animation:m-drift 140s linear infinite alternate-reverse}` +
     `@keyframes m-drift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}` +
     `.m-bob{animation:m-bob 3s ease-in-out infinite}` +
+    // A star block's bump and its sparkle share one 7 s beat; the flower peeks once every 11 s and snaps while up.
+    `.m-bump{animation:m-bump 7s ease-out infinite}` +
+    `@keyframes m-bump{0%,88%,100%{transform:translateY(0)}92%{transform:translateY(-12px)}96%{transform:translateY(0)}}` +
+    `.m-sparkle{opacity:0;animation:m-sparkle 7s ease-out infinite}` +
+    `@keyframes m-sparkle{0%,89%{opacity:0;transform:translateY(0)}92%{opacity:1;transform:translateY(-16px)}100%{opacity:0;transform:translateY(-70px)}}` +
+    `.m-peek{animation:m-peek 11s ease-in-out infinite}` +
+    `@keyframes m-peek{0%,50%{transform:translateY(110px)}60%,84%{transform:translateY(0)}94%,100%{transform:translateY(110px)}}` +
+    `.m-snap{animation:m-snap 0.9s ease-in-out infinite}` +
+    `@keyframes m-snap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(0.35)}}` +
     `@keyframes m-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}` +
     `.m-spin{animation:m-spin 3.2s ease-in-out infinite}` +
     `@keyframes m-spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(0.2)}}` +
@@ -368,6 +433,7 @@ export function pixelMeadowSvg(): string {
     `<rect y="${ground * 8}" width="${W}" height="16" fill="#3fae49"/>` +
     `<rect y="${ground * 8 + 16}" width="${W}" height="${H - ground * 8 - 16}" fill="url(#m-dirt)"/>` +
     flowers +
+    stumpWithFlower(1020, ground * 8) +
     `<g transform="translate(0 ${ground * 8 - 64})"><g class="m-walk"><g class="m-hop">${pip()}</g></g></g>` +
     `</svg>`
   )
@@ -386,7 +452,7 @@ export const CUSTOM_THEMES: readonly ShuffleTheme[] = [
   {
     id: 'pixel-meadow',
     title: 'Pixel Meadow',
-    blurb: 'A sunny retro platformer: Pip the seed sprout hops past brick ledges, gem blocks and a turning windmill.',
+    blurb: 'A sunny retro platformer: Pip hops past brick ledges, bumping star blocks and a stump where a snapping flower peeks out.',
     window: 'light',
     glass: { blur: 14, tint: '#eaf6ff', opacity: 0.55 },
     scene: pixelMeadowSvg,

@@ -7,7 +7,7 @@ The 38 scenes, their glass and their sounds are copied from the `theme-examples`
 It also has themes of its own, in `hooks/custom-themes.ts`:
 
 - **Snowdrift**: night snowfall where the snow piles up as the session's context window fills, burying the pines and the cabin. A robin in a winter hat sits on a wooden sign that shows the context percentage, plus the 5-hour limit when it's known; the numbers turn a warning color past 80%. A snowman appears at 35% and gets a top hat at 65%. Each time the context grows, a skier swoops across the snow once. Each session shows its own level.
-- **Pixel Meadow**: an original sunny retro platformer scene. Puffy pixel clouds drift over green hills, a windmill turns, brick ledges float with gem blocks, pink gems turn in the air, and Pip the seed sprout hops along the grass. It has a light chiptune-flavoured ambience.
+- **Pixel Meadow**: an original sunny retro platformer scene. Puffy pixel clouds drift over green hills, a windmill turns, brick ledges float with golden star blocks that bump and send up a sparkle now and then, pink gems turn in the air, a snapping flower peeks out of a hollow stump every so often, and Pip the seed sprout hops along the grass. It has a light chiptune-flavoured ambience.
 
 ## Mouse
 

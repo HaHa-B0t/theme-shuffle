@@ -8,6 +8,7 @@ const CARD = {
 } as const
 
 test('list opens the card with its own wording and prints no theme list', async ($, on) => {
+  on('clock.now', () => ({ value: 1_000_000 }))
   on('ui.place', () => ({ value: { isPlaced: true, requestId: 'card' } }))
   const { text } = await $.command.run({ command: 'theme-shuffle', args: 'list' })
   expect(text).toBe('Theme shuffle card is open below.')
@@ -15,6 +16,8 @@ test('list opens the card with its own wording and prints no theme list', async 
 
 test('a second list places a fresh row, and only the newest row draws the card', async ($, on) => {
   const ids: string[] = []
+  let now = 1_000_000
+  on('clock.now', () => ({ value: (now += 1000) }))
   on('ui.place', (_, e) => {
     ids.push(String((e as { id: unknown }).id))
     return { value: { isPlaced: true, requestId: `r${ids.length}` } }
@@ -24,8 +27,6 @@ test('a second list places a fresh row, and only the newest row draws the card',
     return <Box key="none" />
   })
   await $.command.run({ command: 'theme-shuffle', args: 'list' })
-  // Row ids carry a time stamp; wait a moment so the second differs.
-  await new Promise(resolve => setTimeout(resolve, 5))
   await $.command.run({ command: 'theme-shuffle', args: 'list' })
   expect(ids.length).toBe(2)
   expect(ids[0]).not.toBe(ids[1])

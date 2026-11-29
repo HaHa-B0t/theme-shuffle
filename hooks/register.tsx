@@ -597,11 +597,15 @@ export const register: Register = on => {
 
     if (word === 'list' || word === 'pick') {
       // A fresh row each time, so the card opens at the end of the transcript, not where an earlier one stood.
-      const row = `${CARD}-${Date.now().toString(36)}`
+      const stamp = (await $.clock.now()).toString(36)
+      const row = `${CARD}-${stamp}-${Math.floor(Math.random() * 1296).toString(36)}`
+      // The row is drawn as soon as it is placed, so the card must already name it, or that first draw passes and
+      // the card never shows.
+      await update($, card, (): CardState => ({ inBand: false, away: false, row }))
       const placed = await $.ui.place({ id: row })
       // A row waiting for a surface to attach (a requestId, not placed) draws there later; only no row at all uses the band.
       const inRow = placed.isPlaced || placed.requestId !== undefined
-      await update($, card, (): CardState => ({ inBand: !inRow, away: false, row }))
+      if (!inRow) await update($, card, (was: CardState): CardState => ({ ...was, inBand: true }))
       return { text: inRow ? 'Theme shuffle card is open below.' : 'Theme shuffle card is open above the prompt.' }
     }
 
