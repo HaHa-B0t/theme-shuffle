@@ -614,7 +614,10 @@ export const register: Register = on => {
     const source = mouse ? withCursor(drawn, cursorFor(theme)) : drawn
     const still = <Svg isInteractive alt={`${theme.title}: ${theme.blurb}`} source={source} />
     if (theme.shader !== undefined) return overShader(Shader, theme.shader, still)
-    return mouse ? withGlow(Shader, glowFor(theme), still) : still
+    // A shader shows the Svg under it as a still picture, so the glow would freeze a scene's own animation (it froze
+    // Pixel Meadow and every animated theme in 0.4.x). Only a scene that doesn't animate gets the glow.
+    const animates = /@keyframes|<animate/.test(source)
+    return mouse && !animates ? withGlow(Shader, glowFor(theme), still) : still
   })
 
   // The card opens as a panel beside the chat (rows placed in the transcript drew nothing on the desktop app).
