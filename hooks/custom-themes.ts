@@ -289,11 +289,13 @@ function pip(): string {
  * A star block: a golden block with a white star that bobs gently. Every few seconds it gives a little bump and a
  * sparkle floats up out of it. `delay` offsets its timing from the other blocks.
  */
-function starBlock(x: number, y: number, delay: number): string {
-  const left = x * 8
-  const top = y * 8
-  const cx = left + 16
-  const cy = top + 16
+function starBlock(leftPt: number, topPt: number, delay: number, scale = 2): string {
+  // Drawn as a 32-point block at the origin, then moved to (leftPt, topPt) and scaled up.
+  const x = 0
+  const y = 0
+  const top = 0
+  const cx = 16
+  const cy = 16
   const star = (r: number) => {
     const pts: string[] = []
     for (let i = 0; i < 10; i += 1) {
@@ -304,6 +306,7 @@ function starBlock(x: number, y: number, delay: number): string {
     return `M${pts.join('L')}Z`
   }
   return (
+    `<g transform="translate(${leftPt} ${topPt}) scale(${scale})">` +
     `<g class="m-bob" style="animation-delay:-${delay}s"><g class="m-bump" style="animation-delay:-${delay}s">` +
     px(x, y, 4, 4, '#f5c542') +
     px(x, y, 4, 1, '#ffe08a') +
@@ -313,7 +316,7 @@ function starBlock(x: number, y: number, delay: number): string {
     `</g>` +
     `<g transform="translate(${cx} ${top})"><g class="m-sparkle" style="animation-delay:-${delay}s">` +
     `<path d="${star(7)}" fill="#fff6c2"/>` +
-    `</g></g></g>`
+    `</g></g></g></g>`
   )
 }
 
@@ -321,7 +324,10 @@ function starBlock(x: number, y: number, delay: number): string {
  * A hollow tree stump standing on the grass at (x, ground). Every so often a friendly snapping flower peeks out of it,
  * opens and closes its petals a few times, and ducks back in. The stump's front hides the flower while it is inside.
  */
-function stumpWithFlower(x: number, ground: number): string {
+function stumpWithFlower(leftPt: number, groundPt: number, scale = 2): string {
+  // Drawn with its foot at the origin (the grass line is y 0), then moved into place and scaled up.
+  const x = 0
+  const ground = 0
   const w = 80
   const h = 96
   const top = ground - h
@@ -338,17 +344,19 @@ function stumpWithFlower(x: number, ground: number): string {
     `<rect x="-5" y="-4" width="3" height="4" fill="#2a2233"/><rect x="2" y="-4" width="3" height="4" fill="#2a2233"/>` +
     `</g></g></g>`
   return (
+    `<g transform="translate(${leftPt} ${groundPt}) scale(${scale})">` +
     // The dark hollow, then the flower inside it, then the stump's front, which covers the flower when it is down.
     `<rect x="${x + 8}" y="${top - 8}" width="${w - 16}" height="16" fill="#3b2418"/>` +
     // Clipped at the grass line, so the tucked-away stem never shows through the soil.
-    `<clipPath id="m-above"><rect width="${W}" height="${ground}"/></clipPath>` +
+    `<clipPath id="m-above"><rect x="-400" y="-1000" width="800" height="1000"/></clipPath>` +
     `<g clip-path="url(#m-above)">${flower}</g>` +
     `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="#8a5a3c"/>` +
     `<rect x="${x}" y="${top}" width="${w}" height="12" fill="#c49a6c"/>` +
     `<rect x="${x + 12}" y="${top + 2}" width="${w - 24}" height="6" fill="#3b2418"/>` +
     `<rect x="${x + 14}" y="${top + 24}" width="6" height="56" fill="#6b4029"/>` +
     `<rect x="${x + 44}" y="${top + 32}" width="6" height="48" fill="#6b4029"/>` +
-    `<rect x="${x + w - 10}" y="${top + 18}" width="6" height="64" fill="#a8774f"/>`
+    `<rect x="${x + w - 10}" y="${top + 18}" width="6" height="64" fill="#a8774f"/>` +
+    `</g>`
   )
 }
 
@@ -366,22 +374,25 @@ function gem(cx: number, cy: number, delay: number): string {
  * ledges float with gem blocks, pink gems turn in the air, and Pip the seed sprout hops along the grass.
  */
 export function pixelMeadowSvg(): string {
-  const ground = 112 // in 8-point pixels: 896 points
+  // In 8-point pixels: 800 points, high enough that a wide window's crop still shows the grass and Pip.
+  const ground = 100
   const clouds =
     `<g class="m-drift-a">${pixelCloud(10, 10)}${pixelCloud(120, 6)}</g>` +
     `<g class="m-drift-b">${pixelCloud(60, 16)}${pixelCloud(165, 12)}</g>`
   const flowers = [14, 37, 58, 83, 131, 152, 176, 191]
     .map((x, i) => px(x, ground - 1, 1, 1, i % 2 === 0 ? '#ff7a59' : '#ffd23f') + px(x, ground, 1, 1, '#2e8b3a'))
     .join('')
+  // Big brick ledges with star blocks above them, toward the sides where the chat doesn't cover them.
   const ledges =
-    `<rect x="${44 * 8}" y="${78 * 8}" width="${20 * 8}" height="32" fill="url(#m-brick)"/>` +
-    `<rect x="${140 * 8}" y="${70 * 8}" width="${24 * 8}" height="32" fill="url(#m-brick)"/>` +
-    starBlock(48, 66, 0) +
-    starBlock(56, 66, 2.3) +
-    starBlock(150, 58, 4.1)
-  const gems = gem(300, 520, 0) + gem(1240, 470, 0.8) + gem(760, 420, 1.6) + gem(980, 600, 2.4)
+    `<rect x="96" y="560" width="384" height="64" fill="url(#m-brick)"/>` +
+    `<rect x="1000" y="470" width="320" height="64" fill="url(#m-brick)"/>` +
+    starBlock(120, 400, 0) +
+    starBlock(256, 400, 2.3) +
+    starBlock(392, 400, 4.1) +
+    starBlock(1110, 310, 5.2)
+  const gems = gem(300, 330, 0) + gem(1240, 260, 0.8) + gem(760, 420, 1.6) + gem(560, 620, 2.4)
   const windmill =
-    `<g transform="translate(1370 610)">` +
+    `<g transform="translate(1430 ${ground * 8 - 10})">` +
     `<path d="M-22 0L-14 -150L14 -150L22 0Z" fill="#e9dcc3"/><rect x="-8" y="-40" width="16" height="40" fill="#8a5a3c"/>` +
     `<g transform="translate(0 -150)"><g class="m-turn">` +
     `<rect x="-6" y="-100" width="12" height="100" fill="#f6efe0"/><rect x="-6" y="0" width="12" height="100" fill="#f6efe0"/>` +
@@ -392,8 +403,8 @@ export function pixelMeadowSvg(): string {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">` +
     `<defs>` +
     `<linearGradient id="m-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc4ff"/><stop offset="1" stop-color="#c9ecff"/></linearGradient>` +
-    `<pattern id="m-brick" width="32" height="16" patternUnits="userSpaceOnUse">` +
-    `<rect width="32" height="16" fill="#c86b3c"/><rect y="7" width="32" height="2" fill="#8e4524"/><rect x="15" width="2" height="7" fill="#8e4524"/><rect x="0" y="9" width="2" height="7" fill="#8e4524"/>` +
+    `<pattern id="m-brick" width="64" height="32" patternUnits="userSpaceOnUse">` +
+    `<rect width="64" height="32" fill="#c86b3c"/><rect y="14" width="64" height="4" fill="#8e4524"/><rect x="30" width="4" height="14" fill="#8e4524"/><rect x="0" y="18" width="4" height="14" fill="#8e4524"/>` +
     `</pattern>` +
     `<pattern id="m-dirt" width="32" height="32" patternUnits="userSpaceOnUse">` +
     `<rect width="32" height="32" fill="#9b6236"/><rect x="4" y="6" width="6" height="4" fill="#7d4c29"/><rect x="20" y="20" width="6" height="4" fill="#7d4c29"/><rect x="18" y="4" width="4" height="4" fill="#b37a4a"/>` +
@@ -425,15 +436,15 @@ export function pixelMeadowSvg(): string {
     `</style>` +
     `<rect width="${W}" height="${H}" fill="url(#m-sky)"/>` +
     clouds +
-    `<path d="M0 760Q200 560 420 740T860 720T1300 700T1600 720V${H}H0Z" fill="#7fcf6a"/>` +
-    `<path d="M0 820Q260 700 520 800T1040 790T1600 780V${H}H0Z" fill="#5bb84f"/>` +
+    `<path d="M0 700Q200 500 420 680T860 660T1300 640T1600 660V${H}H0Z" fill="#7fcf6a"/>` +
+    `<path d="M0 760Q260 640 520 740T1040 730T1600 720V${H}H0Z" fill="#5bb84f"/>` +
     windmill +
     ledges +
     gems +
     `<rect y="${ground * 8}" width="${W}" height="16" fill="#3fae49"/>` +
     `<rect y="${ground * 8 + 16}" width="${W}" height="${H - ground * 8 - 16}" fill="url(#m-dirt)"/>` +
     flowers +
-    stumpWithFlower(1020, ground * 8) +
+    stumpWithFlower(1140, ground * 8, 2) +
     `<g transform="translate(0 ${ground * 8 - 64})"><g class="m-walk"><g class="m-hop">${pip()}</g></g></g>` +
     `</svg>`
   )

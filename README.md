@@ -20,7 +20,7 @@ Every theme has a soft ambient sound to match it: surf for the lagoons, a still 
 ## Use
 
 - `/theme-shuffle`: what it's doing now, and about when the next switch is.
-- `/theme-shuffle list`: opens a card with every theme at the end of the chat ("Theme shuffle card is open below."). **Preview** shows one behind this chat for 20 seconds; the card counts down, and **Stop preview** (or Close) goes back early. **Apply** puts it up in every session and lets the shuffle carry on. **Hold** puts it up in every session and keeps it there. The card also has Shuffle now and Start/Stop shuffle.
+- `/theme-shuffle list`: opens a panel beside the chat with every theme. **Preview** shows one behind this chat for 20 seconds; the card counts down, and **Stop preview** (or Close) goes back early. **Apply** puts it up in every session and lets the shuffle carry on. **Hold** puts it up in every session and keeps it there. The card also has Shuffle now and Start/Stop shuffle.
 - `/theme-shuffle now`: switch right away.
 - `/theme-shuffle hold`: keep the theme that's up now everywhere (even when shuffle was off); `on` starts shuffling again.
 - `/theme-shuffle 10`: switch every 10 minutes (default 5).

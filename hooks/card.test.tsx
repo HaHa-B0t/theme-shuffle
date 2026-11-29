@@ -3,39 +3,36 @@ import { expect, test } from 'claude-code/testing'
 const CARD = {
   plugin: 'theme-shuffle',
   surface: 'desktop',
-  component: 'Placed',
-  props: { plugin: 'theme-shuffle', id: 'theme-shuffle-card' },
+  component: 'Pane',
+  requestId: 'theme-shuffle-card',
+  props: {
+    title: 'Theme shuffle',
+    isFocused: true,
+    bodyColumns: 60,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 40 },
+    view: {},
+  },
 } as const
 
-test('list opens the card with its own wording and prints no theme list', async ($, on) => {
-  on('clock.now', () => ({ value: 1_000_000 }))
-  on('ui.place', () => ({ value: { isPlaced: true, requestId: 'card' } }))
+test('list opens the card as a panel beside the chat and prints no theme list', async ($, on) => {
+  const opened: unknown[] = []
+  on('ui.open', (_, e) => {
+    opened.push(e)
+    return { value: { isPlaced: true } }
+  })
   const { text } = await $.command.run({ command: 'theme-shuffle', args: 'list' })
-  expect(text).toBe('Theme shuffle card is open below.')
+  expect(text).toBe('Theme shuffle panel is open beside the chat.')
+  expect(opened).toMatchObject([{ id: 'theme-shuffle-card' }])
+  const ui = await $.ui.mount(CARD)
+  expect(await ui.find({ type: 'Button', key: 'close' })).toBeDefined()
+  await ui.unmount()
 })
 
-test('a second list places a fresh row, and only the newest row draws the card', async ($, on) => {
-  const ids: string[] = []
-  let now = 1_000_000
-  on('clock.now', () => ({ value: (now += 1000) }))
-  on('ui.place', (_, e) => {
-    ids.push(String((e as { id: unknown }).id))
-    return { value: { isPlaced: true, requestId: `r${ids.length}` } }
-  })
-  on('ui.render', ($$, e) => {
-    const { Box } = $$.ui.resolve(e)
-    return <Box key="none" />
-  })
-  await $.command.run({ command: 'theme-shuffle', args: 'list' })
-  await $.command.run({ command: 'theme-shuffle', args: 'list' })
-  expect(ids.length).toBe(2)
-  expect(ids[0]).not.toBe(ids[1])
-  const old = await $.ui.mount({ ...CARD, props: { plugin: 'theme-shuffle', id: ids[0] as string } })
-  expect(await old.find({ type: 'Button', key: 'close' })).toBeUndefined()
-  await old.unmount()
-  const fresh = await $.ui.mount({ ...CARD, props: { plugin: 'theme-shuffle', id: ids[1] as string } })
-  expect(await fresh.find({ type: 'Button', key: 'close' })).toBeDefined()
-  await fresh.unmount()
+test('where no panel can be drawn, list puts the card above the prompt', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: false, reason: 'no surface' } }))
+  const { text } = await $.command.run({ command: 'theme-shuffle', args: 'list' })
+  expect(text).toBe('Theme shuffle card is open above the prompt.')
 })
 
 test('Preview counts down with Stop preview and no picture; Hold puts the card away', async ($, on) => {
@@ -58,6 +55,8 @@ test('Preview counts down with Stop preview and no picture; Hold puts the card a
   on('clock.every', () => ({ value: {} }))
   on('clock.now', () => ({ value: 1_000_000 }))
   on('ui.toast', (_, e) => { toasts.push(String((e as { text?: unknown }).text)); return { value: undefined } })
+  const closed: string[] = []
+  on('ui.close', (_, e) => { closed.push(String((e as { id?: unknown }).id)); return { value: undefined } })
 
   // Stands for the engine beneath: a put-away card draws nothing.
   on('ui.render', ($$, e) => {
@@ -82,7 +81,8 @@ test('Preview counts down with Stop preview and no picture; Hold puts the card a
   expect(toasts).toEqual(['Holding Aurora in every session.'])
   expect(store.get('settings')).toMatchObject({ on: true, hold: true })
   expect(store.get('current')).toMatchObject({ id: 'aurora' })
-  expect(await ui.find({ type: 'Button', key: 'hold-aurora' })).toBeUndefined()
+  // Hold puts the card away: the panel closes.
+  expect(closed).toEqual(['theme-shuffle-card'])
   await ui.unmount()
 })
 

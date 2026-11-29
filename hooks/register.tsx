@@ -324,8 +324,10 @@ async function preview($: EngineInterface, theme: Theme): Promise<void> {
   await update($, card, (was: CardState): CardState => ({ ...was, preview: theme.id, left }))
 }
 
+/** Puts the card away: closes its panel, and takes it out of the band above the prompt. */
 async function putCardAway($: EngineInterface): Promise<void> {
   await update($, card, (was: CardState): CardState => ({ inBand: false, away: true, row: was.row }))
+  await $.ui.close({ id: CARD }).catch(() => undefined)
 }
 
 /** A pick on the card: the theme shown everywhere, and the card put away, as a menu closes on a choice. */
@@ -566,11 +568,9 @@ export const register: Register = on => {
     return mouse ? withGlow(Shader, glowFor(theme), still) : still
   })
 
-  on('ui.render', { component: 'Placed' }, async ($, e, next) => {
-    if (e.props.plugin !== PLUGIN || !String(e.props.id).startsWith(CARD)) return next(e)
+  // The card opens as a panel beside the chat (rows placed in the transcript drew nothing on the desktop app).
+  on('ui.render', { component: 'Pane', requestId: CARD }, async ($, e) => {
     const state: CardState = await read($, card)
-    // Only the newest card row draws; older ones (from an earlier list) draw nothing.
-    if (state.away === true || e.props.id !== (state.row ?? CARD)) return next(e)
     return cardView($, $.ui.resolve(e), await loadSettings($), (await loadCurrent($))?.id, state)
   })
 
@@ -596,17 +596,16 @@ export const register: Register = on => {
     }
 
     if (word === 'list' || word === 'pick') {
-      // A fresh row each time, so the card opens at the end of the transcript, not where an earlier one stood.
-      const stamp = (await $.clock.now()).toString(36)
-      const row = `${CARD}-${stamp}-${Math.floor(Math.random() * 1296).toString(36)}`
-      // The row is drawn as soon as it is placed, so the card must already name it, or that first draw passes and
-      // the card never shows.
-      await update($, card, (): CardState => ({ inBand: false, away: false, row }))
-      const placed = await $.ui.place({ id: row })
-      // A row waiting for a surface to attach (a requestId, not placed) draws there later; only no row at all uses the band.
-      const inRow = placed.isPlaced || placed.requestId !== undefined
-      if (!inRow) await update($, card, (was: CardState): CardState => ({ ...was, inBand: true }))
-      return { text: inRow ? 'Theme shuffle card is open below.' : 'Theme shuffle card is open above the prompt.' }
+      // The card opens as a panel beside the chat; where no panel can be drawn, it goes in the band above the prompt.
+      await update($, card, (): CardState => ({ inBand: false, away: false }))
+      const opened = await $.ui.open({ id: CARD, title: 'Theme shuffle', focus: true }).catch(error => ({
+        isPlaced: false as const,
+        reason: String(error),
+      }))
+      if (opened.isPlaced) return { text: 'Theme shuffle panel is open beside the chat.' }
+      void $.ui.log(`theme-shuffle: panel not drawn (${opened.reason}); using the band above the prompt`, { to: 'debug' })
+      await update($, card, (was: CardState): CardState => ({ ...was, inBand: true }))
+      return { text: 'Theme shuffle card is open above the prompt.' }
     }
 
     const named = themeNamed(word)
