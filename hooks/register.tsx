@@ -6,9 +6,10 @@ import { ambientFor } from './ambient'
 import { checkClipsOncePerUpdate, engineIo } from './clip-check'
 import { CUSTOM_THEMES } from './custom-themes'
 import type { ShuffleTheme } from './custom-themes'
-import { overShader } from './interactive'
+import { overShader, withGlow } from './interactive'
+import type { Glow } from './interactive'
 import { THEMES as COPIED, sceneFault, sceneOf } from './themes'
-import type { CardState, LastTheme, LiveUsage } from '../types'
+import type { CardState, FxState, LastTheme, LiveUsage } from '../types'
 
 type Theme = ShuffleTheme
 // Every theme has a sound: its own where it came with one, else a calm one from ./ambient.
@@ -23,14 +24,46 @@ const CARD = 'theme-shuffle-card'
 const TICK_MS = 15_000
 
 type Pool = 'all' | 'light' | 'dark'
-/** on: the mod drives the backdrop. hold: it keeps the current theme everywhere instead of switching. */
-type Settings = { on: boolean; hold: boolean; minutes: number; pool: Pool }
+/**
+ * on: the mod drives the backdrop. hold: it keeps the current theme everywhere instead of switching.
+ * mouse: the themed cursor shape and the glow that follows the mouse over the backdrop (`/theme-shuffle cursor off`).
+ */
+type Settings = { on: boolean; hold: boolean; minutes: number; pool: Pool; mouse: boolean }
 /** The theme every session shows, and when it was picked. One record for every session and project. */
 type Current = { id: string; at: number }
 
 const SETTINGS = 'settings'
 const CURRENT = 'current'
-const DEFAULTS: Settings = { on: true, hold: false, minutes: 5, pool: 'all' }
+const DEFAULTS: Settings = { on: true, hold: false, minutes: 5, pool: 'all', mouse: true }
+
+/**
+ * The standard cursor shape a theme uses over the bare backdrop. Only standard shapes are possible: the app refuses
+ * the image links a custom cursor needs. Over the chat, the app's own cursors stay.
+ */
+function cursorFor(theme: Theme): string {
+  const id = theme.id.replace(/-(night|kraft)$/, '')
+  if (['star-chart', 'blueprint', 'field-lines', 'vector-range', 'braille-stars'].includes(id)) return 'crosshair'
+  if (['koi-pond', 'koi-mosaic', 'duck-pond', 'ripple-tank', 'honu-lagoon', 'night-reef', 'deep-water', 'sea-sparkle'].includes(id)) {
+    return 'pointer'
+  }
+  if (['falling-sand', 'garden-beetles', 'semicolony', 'departure-board', 'teletext-clouds', 'dither-dunes', 'pixel-meadow'].includes(id)) {
+    return 'cell'
+  }
+  return 'default'
+}
+
+/** The mouse glow for a theme: a cool white on dark windows, a warm amber on light ones. */
+function glowFor(theme: Theme): Glow {
+  return theme.window === 'dark'
+    ? { r: 0.78, g: 0.86, b: 1, strength: 0.32, reach: 150 }
+    : { r: 1, g: 0.78, b: 0.42, strength: 0.22, reach: 150 }
+}
+
+/** A scene with its cursor shape set over the bare backdrop (a plain CSS keyword, which the app allows). */
+function withCursor(source: string, cursor: string): string {
+  if (cursor === 'default') return source
+  return source.replace(/<\/svg>\s*$/, `<style>svg{cursor:${cursor}}</style></svg>`)
+}
 
 let ticker: Timer | undefined
 let shown: string | undefined
@@ -44,6 +77,14 @@ const usage = atom({ plugin: 'theme-shuffle', key: 'usage' } as const, {}, { sha
 const card = atom({ plugin: 'theme-shuffle', key: 'card' } as const, {}, { shape: 'card-2' })
 // What a preview goes back to when shuffle is off. Session state, so it survives a hot reload (a module variable would not).
 const last = atom({ plugin: 'theme-shuffle', key: 'last' } as const, {}, { shape: 'last-1' })
+// Whether the mouse effects are on, copied here from the shared settings so a change redraws the backdrop.
+const fx = atom({ plugin: 'theme-shuffle', key: 'fx' } as const, {}, { shape: 'fx-1' })
+
+/** Copies the shared mouse setting into this session's atom when it differs, which redraws the backdrop. */
+async function syncFx($: EngineInterface, settings: Settings): Promise<void> {
+  const was: FxState = await read($, fx)
+  if (was.mouse !== settings.mouse) await update($, fx, (): FxState => ({ mouse: settings.mouse }))
+}
 
 /**
  * Reads the context window and the 5-hour limit, and stores them only when a whole percent changed.
@@ -184,6 +225,7 @@ async function sync($: EngineInterface): Promise<void> {
   if (previewEnding !== undefined) return
   // A failed read skips this tick (quietly logs it) rather than guessing "on" over a person's own theme.
   const settings = await readSettings($)
+  await syncFx($, settings)
   if (!settings.on) {
     shown = undefined
     return
@@ -209,7 +251,7 @@ function quietly($: EngineInterface, step: () => Promise<void>): void {
 }
 
 const HELP =
-  `/${COMMAND} list (pick on a card) | now | hold | on | off | <minutes> | light | dark | all | <theme name>. ` +
+  `/${COMMAND} list (pick on a card) | now | hold | on | off | <minutes> | light | dark | all | cursor on|off | <theme name>. ` +
   'Applies to every session and project. Running /custom-theme turns shuffle off so your pick works.'
 
 /** The status in a line. `nextInMs`: time until the next switch, said only where it is known to be right. */
@@ -434,8 +476,8 @@ export const register: Register = on => {
     try {
       await $.command.register({
         name: COMMAND,
-        description: 'Shuffle backdrops everywhere: list, now, hold, on, off, <minutes>, light, dark, all, or a theme name.',
-        argumentHint: 'list|now|hold|on|off|<minutes>|light|dark|all|<name>',
+        description: 'Shuffle backdrops everywhere: list, now, hold, on, off, <minutes>, light, dark, all, cursor on|off, or a theme name.',
+        argumentHint: 'list|now|hold|on|off|<minutes>|light|dark|all|cursor off|<name>',
       })
     } catch (error) {
       void $.ui.log(`theme-shuffle: /${COMMAND} not available (${String(error)})`)
@@ -514,12 +556,14 @@ export const register: Register = on => {
     if (theme === undefined) return next(e)
     const { Svg, Shader } = $.ui.resolve(e)
     // A live theme is drawn fresh from this session's figures; reading the atom redraws it when they change.
-    const source = theme.live === undefined ? sceneOf(theme) : theme.live(await read($, usage), await $.clock.now())
-    return overShader(
-      Shader,
-      theme.shader,
-      <Svg isInteractive alt={`${theme.title}: ${theme.blurb}`} source={source} />,
-    )
+    const drawn = theme.live === undefined ? sceneOf(theme) : theme.live(await read($, usage), await $.clock.now())
+    // Mouse effects (unless /theme-shuffle cursor off): the theme's cursor shape over the bare backdrop, and a soft
+    // glow that follows the mouse on scenes with no shader of their own. Reading the atom redraws on a change.
+    const mouse = ((await read($, fx)) as FxState).mouse !== false
+    const source = mouse ? withCursor(drawn, cursorFor(theme)) : drawn
+    const still = <Svg isInteractive alt={`${theme.title}: ${theme.blurb}`} source={source} />
+    if (theme.shader !== undefined) return overShader(Shader, theme.shader, still)
+    return mouse ? withGlow(Shader, glowFor(theme), still) : still
   })
 
   on('ui.render', { component: 'Placed' }, async ($, e, next) => {
@@ -565,6 +609,20 @@ export const register: Register = on => {
     if (named !== undefined) {
       const after = await showEverywhere($, named, false)
       return { text: describe(after, named, after.minutes * 60_000) }
+    }
+
+    // Mouse effects only: the themed cursor shape and the glow. Leaves the shuffle itself alone.
+    const mouseWords = /^(cursor|mouse)\s*(on|off)?$/.exec(word)
+    if (mouseWords !== null) {
+      const want = mouseWords[2] === undefined ? !settings.mouse : mouseWords[2] === 'on'
+      const next = { ...settings, mouse: want }
+      await saveSettings($, next)
+      await syncFx($, next)
+      return {
+        text: want
+          ? 'Mouse effects are on in every session: a themed cursor shape and a soft glow over the backdrop.'
+          : `Mouse effects are off in every session; the shuffle carries on. /${COMMAND} cursor on brings them back.`,
+      }
     }
 
     let changed: Settings

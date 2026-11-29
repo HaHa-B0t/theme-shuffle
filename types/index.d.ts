@@ -17,8 +17,11 @@ export type CardState = { inBand?: boolean; away?: boolean; row?: string; previe
  */
 export type LastTheme = { set?: object }
 
+/** This session's copy of the shared mouse setting: the cursor shape and the glow over the backdrop. */
+export type FxState = { mouse?: boolean }
+
 declare module 'claude-code' {
   interface PluginState {
-    'theme-shuffle': { usage: Shaped<LiveUsage>; card: Shaped<CardState>; last: Shaped<LastTheme> }
+    'theme-shuffle': { usage: Shaped<LiveUsage>; card: Shaped<CardState>; last: Shaped<LastTheme>; fx: Shaped<FxState> }
   }
 }

@@ -84,3 +84,19 @@ test('Preview counts down with Stop preview and no picture; Hold puts the card a
   expect(await ui.find({ type: 'Button', key: 'hold-aurora' })).toBeUndefined()
   await ui.unmount()
 })
+
+test('cursor off turns only the mouse effects off, and cursor on brings them back', async ($, on) => {
+  const store = new Map<string, unknown>()
+  on('store.get', (_, e) => ({ value: store.get((e as { key: string }).key) }))
+  on('store.set', (_, e) => {
+    const { key, value } = e as { key: string; value: unknown }
+    store.set(key, value)
+    return { value: undefined }
+  })
+  const off = await $.command.run({ command: 'theme-shuffle', args: 'cursor off' })
+  expect(off.text).toContain('Mouse effects are off')
+  expect(store.get('settings')).toMatchObject({ on: true, mouse: false })
+  const back = await $.command.run({ command: 'theme-shuffle', args: 'mouse on' })
+  expect(back.text).toContain('Mouse effects are on')
+  expect(store.get('settings')).toMatchObject({ on: true, mouse: true })
+})

@@ -46,3 +46,23 @@ export function overShader(
 
   return still
 }
+
+/** The mouse glow's look: tint (0 to 1 each), strength (0 off) and reach in points. */
+export type Glow = { r: number; g: number; b: number; strength: number; reach: number }
+
+/**
+ * Lays the mouse glow over a still scene that has no shader of its own (scenes with one already answer the pointer).
+ * Without a Shader (an older Claude Code) the scene shows alone.
+ */
+export function withGlow(
+  Shader: ElementConstructor<ShaderProps> | undefined,
+  glow: Glow,
+  still: RenderElement,
+): RenderElement {
+  if (Shader === undefined) return still
+  return (
+    <Shader module="./scenes/glow.ts" values={glow}>
+      {still}
+    </Shader>
+  )
+}

@@ -245,6 +245,19 @@ const PLAYFUL = sound(
   'triangle',
 )
 
+/** Pixel Meadow: a light breeze, birds, and soft chiptune notes now and then over a warm square-ish pad. */
+const MEADOW = sound(
+  [
+    wash('pink', 900, 1600, 0.18, 0.06, 0.4),
+    pad(['C4', 'G4'], 0.06, 'triangle', 900),
+    notes('triangle', C_PENTA, 0.18, 0.05, 0.25),
+    notes('sine', ['G6', 'A6', 'C7', 'E7'], 0.08, 0.04, 0.18, 4, 0.4),
+  ],
+  0.25,
+  C_CHORD,
+  'triangle',
+)
+
 /** By the theme's id, its day and night entries under one name. */
 export const AMBIENT: Readonly<Record<string, Sound>> = {
   'honu-lagoon': SHORE,
@@ -262,6 +275,7 @@ export const AMBIENT: Readonly<Record<string, Sound>> = {
   'garden-beetles': GARDEN,
   'snow-pines': SNOW,
   snowdrift: SNOW,
+  'pixel-meadow': MEADOW,
   'braille-stars': STARS,
   'star-chart': STARS,
   aurora: AURORA,

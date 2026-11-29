@@ -7,6 +7,11 @@ The 38 scenes, their glass and their sounds are copied from the `theme-examples`
 It also has themes of its own, in `hooks/custom-themes.ts`:
 
 - **Snowdrift**: night snowfall where the snow piles up as the session's context window fills, burying the pines and the cabin. A robin in a winter hat sits on a wooden sign that shows the context percentage, plus the 5-hour limit when it's known; the numbers turn a warning color past 80%. A snowman appears at 35% and gets a top hat at 65%. Each time the context grows, a skier swoops across the snow once. Each session shows its own level.
+- **Pixel Meadow**: an original sunny retro platformer scene. Puffy pixel clouds drift over green hills, a windmill turns, brick ledges float with gem blocks, pink gems turn in the air, and Pip the seed sprout hops along the grass. It has a light chiptune-flavoured ambience.
+
+## Mouse
+
+Over the bare backdrop (not over the chat), each theme gets a standard cursor shape to suit it: a crosshair for the star and drafting themes, a hand for the water themes, a cell cursor for the pixel themes. Custom-drawn cursors aren't possible, because the app doesn't let a backdrop carry the image links a custom cursor needs. Themes without a scene shader of their own also get a soft glow that follows the mouse: cool white on dark windows, warm amber on light ones. The themes with their own shader already react to the mouse in their own way. `/theme-shuffle cursor off` turns off only these mouse effects, in every session; `cursor on` brings them back.
 
 ## Sound
 
@@ -22,6 +27,7 @@ Every theme has a soft ambient sound to match it: surf for the lagoons, a still 
 - `/theme-shuffle light` / `dark` / `all`: only themes made for that kind of window.
 - `/theme-shuffle aurora`: jump to one theme by name; the shuffle carries on from there. The start of a name works when only one theme matches (`aur`); otherwise it suggests the closest few.
 - `/theme-shuffle off` / `on`: stop or start. Off keeps the current backdrop.
+- `/theme-shuffle cursor off` / `cursor on`: turn only the mouse glow and cursor shapes off or on.
 
 ## With theme-examples
 

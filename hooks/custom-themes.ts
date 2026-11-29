@@ -255,6 +255,124 @@ export function snowdriftSvg(usage: LiveUsage, nowMs?: number): string {
   )
 }
 
+/** One pixel block of the meadow's art, in 8-point pixels. */
+const px = (x: number, y: number, w: number, h: number, fill: string): string =>
+  `<rect x="${x * 8}" y="${y * 8}" width="${w * 8}" height="${h * 8}" fill="${fill}"/>`
+
+/** A puffy pixel cloud at pixel (x, y). */
+function pixelCloud(x: number, y: number): string {
+  return (
+    px(x + 2, y, 6, 1, '#ffffff') +
+    px(x + 1, y + 1, 9, 1, '#ffffff') +
+    px(x, y + 2, 12, 2, '#ffffff') +
+    px(x + 1, y + 4, 10, 1, '#e3efff')
+  )
+}
+
+/** Pip, the meadow's own hero: a round seed sprout with a leaf, two eyes and little boots. Drawn at the origin. */
+function pip(): string {
+  return (
+    px(3, 0, 2, 1, '#3c9a3c') +
+    px(4, -1, 3, 1, '#55c25a') +
+    px(1, 1, 6, 1, '#f2b84b') +
+    px(0, 2, 8, 4, '#f2b84b') +
+    px(1, 6, 6, 1, '#d9962e') +
+    px(2, 3, 1, 1, '#2a2233') +
+    px(5, 3, 1, 1, '#2a2233') +
+    px(3, 5, 2, 1, '#c4532f') +
+    px(1, 7, 2, 1, '#6b3a24') +
+    px(5, 7, 2, 1, '#6b3a24')
+  )
+}
+
+/** A gem block: a teal block with a white diamond, which bobs a little. */
+function gemBlock(x: number, y: number, delay: number): string {
+  return (
+    `<g class="m-bob" style="animation-delay:-${delay}s">` +
+    px(x, y, 4, 4, '#2fa3a0') +
+    px(x, y, 4, 1, '#5fd0c8') +
+    px(x + 1, y + 1, 2, 2, '#ffffff') +
+    px(x + 3, y + 1, 1, 3, '#1f7a78') +
+    `</g>`
+  )
+}
+
+/** A floating gem that turns slowly in place. */
+function gem(cx: number, cy: number, delay: number): string {
+  return (
+    `<g transform="translate(${cx} ${cy})"><g class="m-spin" style="animation-delay:-${delay}s">` +
+    `<path d="M0 -14L10 0L0 14L-10 0Z" fill="#ff6fa8"/><path d="M0 -14L10 0L0 0Z" fill="#ffb3d1"/>` +
+    `</g></g>`
+  )
+}
+
+/**
+ * Pixel Meadow: an original retro side-scroller scene. Puffy clouds drift over green hills, a windmill turns, brick
+ * ledges float with gem blocks, pink gems turn in the air, and Pip the seed sprout hops along the grass.
+ */
+export function pixelMeadowSvg(): string {
+  const ground = 112 // in 8-point pixels: 896 points
+  const clouds =
+    `<g class="m-drift-a">${pixelCloud(10, 10)}${pixelCloud(120, 6)}</g>` +
+    `<g class="m-drift-b">${pixelCloud(60, 16)}${pixelCloud(165, 12)}</g>`
+  const flowers = [14, 37, 58, 83, 131, 152, 176, 191]
+    .map((x, i) => px(x, ground - 1, 1, 1, i % 2 === 0 ? '#ff7a59' : '#ffd23f') + px(x, ground, 1, 1, '#2e8b3a'))
+    .join('')
+  const ledges =
+    `<rect x="${44 * 8}" y="${78 * 8}" width="${20 * 8}" height="32" fill="url(#m-brick)"/>` +
+    `<rect x="${140 * 8}" y="${70 * 8}" width="${24 * 8}" height="32" fill="url(#m-brick)"/>` +
+    gemBlock(52, 66, 0) +
+    gemBlock(150, 58, 1.2)
+  const gems = gem(300, 520, 0) + gem(1240, 470, 0.8) + gem(760, 420, 1.6) + gem(980, 600, 2.4)
+  const windmill =
+    `<g transform="translate(1370 610)">` +
+    `<path d="M-22 0L-14 -150L14 -150L22 0Z" fill="#e9dcc3"/><rect x="-8" y="-40" width="16" height="40" fill="#8a5a3c"/>` +
+    `<g transform="translate(0 -150)"><g class="m-turn">` +
+    `<rect x="-6" y="-100" width="12" height="100" fill="#f6efe0"/><rect x="-6" y="0" width="12" height="100" fill="#f6efe0"/>` +
+    `<rect x="-100" y="-6" width="100" height="12" fill="#f6efe0"/><rect x="0" y="-6" width="100" height="12" fill="#f6efe0"/>` +
+    `</g><circle r="10" fill="#8a5a3c"/></g></g>`
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">` +
+    `<defs>` +
+    `<linearGradient id="m-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc4ff"/><stop offset="1" stop-color="#c9ecff"/></linearGradient>` +
+    `<pattern id="m-brick" width="32" height="16" patternUnits="userSpaceOnUse">` +
+    `<rect width="32" height="16" fill="#c86b3c"/><rect y="7" width="32" height="2" fill="#8e4524"/><rect x="15" width="2" height="7" fill="#8e4524"/><rect x="0" y="9" width="2" height="7" fill="#8e4524"/>` +
+    `</pattern>` +
+    `<pattern id="m-dirt" width="32" height="32" patternUnits="userSpaceOnUse">` +
+    `<rect width="32" height="32" fill="#9b6236"/><rect x="4" y="6" width="6" height="4" fill="#7d4c29"/><rect x="20" y="20" width="6" height="4" fill="#7d4c29"/><rect x="18" y="4" width="4" height="4" fill="#b37a4a"/>` +
+    `</pattern>` +
+    `</defs>` +
+    `<style>` +
+    `.m-drift-a{animation:m-drift 90s linear infinite alternate}` +
+    `.m-drift-b{animation:m-drift 140s linear infinite alternate-reverse}` +
+    `@keyframes m-drift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}` +
+    `.m-bob{animation:m-bob 3s ease-in-out infinite}` +
+    `@keyframes m-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}` +
+    `.m-spin{animation:m-spin 3.2s ease-in-out infinite}` +
+    `@keyframes m-spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(0.2)}}` +
+    `.m-turn{animation:m-turn 24s linear infinite}` +
+    `@keyframes m-turn{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}` +
+    `.m-walk{animation:m-walk 26s linear infinite alternate}` +
+    `@keyframes m-walk{from{transform:translateX(180px)}to{transform:translateX(1300px)}}` +
+    `.m-hop{animation:m-hop 1.3s ease-in-out infinite}` +
+    `@keyframes m-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-38px)}}` +
+    `</style>` +
+    `<rect width="${W}" height="${H}" fill="url(#m-sky)"/>` +
+    clouds +
+    `<path d="M0 760Q200 560 420 740T860 720T1300 700T1600 720V${H}H0Z" fill="#7fcf6a"/>` +
+    `<path d="M0 820Q260 700 520 800T1040 790T1600 780V${H}H0Z" fill="#5bb84f"/>` +
+    windmill +
+    ledges +
+    gems +
+    `<rect y="${ground * 8}" width="${W}" height="16" fill="#3fae49"/>` +
+    `<rect y="${ground * 8 + 16}" width="${W}" height="${H - ground * 8 - 16}" fill="url(#m-dirt)"/>` +
+    flowers +
+    `<g transform="translate(0 ${ground * 8 - 64})"><g class="m-walk"><g class="m-hop">${pip()}</g></g></g>` +
+    `</svg>`
+  )
+}
+
 export const CUSTOM_THEMES: readonly ShuffleTheme[] = [
   {
     id: 'snowdrift',
@@ -264,5 +382,13 @@ export const CUSTOM_THEMES: readonly ShuffleTheme[] = [
     glass: { blur: 16, tint: '#101a38', opacity: 0.5 },
     scene: () => snowdriftSvg({ context: 20 }),
     live: snowdriftSvg,
+  },
+  {
+    id: 'pixel-meadow',
+    title: 'Pixel Meadow',
+    blurb: 'A sunny retro platformer: Pip the seed sprout hops past brick ledges, gem blocks and a turning windmill.',
+    window: 'light',
+    glass: { blur: 14, tint: '#eaf6ff', opacity: 0.55 },
+    scene: pixelMeadowSvg,
   },
 ]
