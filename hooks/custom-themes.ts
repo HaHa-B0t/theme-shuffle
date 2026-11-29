@@ -308,10 +308,11 @@ function starBlock(leftPt: number, topPt: number, delay: number, scale = 2): str
   return (
     `<g transform="translate(${leftPt} ${topPt}) scale(${scale})">` +
     `<g class="m-bob" style="animation-delay:-${delay}s"><g class="m-bump" style="animation-delay:-${delay}s">` +
-    px(x, y, 4, 4, '#f5c542') +
-    px(x, y, 4, 1, '#ffe08a') +
-    px(x + 3, y + 1, 1, 3, '#c9932a') +
-    px(x, y + 3, 4, 1, '#c9932a') +
+    px(x, y, 4, 4, '#ffc928') +
+    px(x, y, 4, 1, '#fff09a') +
+    px(x + 3, y + 1, 1, 3, '#d98c12') +
+    px(x, y + 3, 4, 1, '#d98c12') +
+    `<rect width="32" height="32" fill="none" stroke="#6b3a00" stroke-width="3"/>` +
     `<path transform="translate(${cx} ${cy})" d="${star(10)}" fill="#ffffff"/>` +
     `</g>` +
     `<g transform="translate(${cx} ${top})"><g class="m-sparkle" style="animation-delay:-${delay}s">` +
@@ -350,8 +351,8 @@ function stumpWithFlower(leftPt: number, groundPt: number, scale = 2): string {
     // Clipped at the grass line, so the tucked-away stem never shows through the soil.
     `<clipPath id="m-above"><rect x="-400" y="-1000" width="800" height="1000"/></clipPath>` +
     `<g clip-path="url(#m-above)">${flower}</g>` +
-    `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="#8a5a3c"/>` +
-    `<rect x="${x}" y="${top}" width="${w}" height="12" fill="#c49a6c"/>` +
+    `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="#a0612f" stroke="#3b2418" stroke-width="4"/>` +
+    `<rect x="${x}" y="${top}" width="${w}" height="12" fill="#e6b77c"/>` +
     `<rect x="${x + 12}" y="${top + 2}" width="${w - 24}" height="6" fill="#3b2418"/>` +
     `<rect x="${x + 14}" y="${top + 24}" width="6" height="56" fill="#6b4029"/>` +
     `<rect x="${x + 44}" y="${top + 32}" width="6" height="48" fill="#6b4029"/>` +
@@ -384,8 +385,8 @@ export function pixelMeadowSvg(): string {
     .join('')
   // Big brick ledges with star blocks above them, toward the sides where the chat doesn't cover them.
   const ledges =
-    `<rect x="96" y="560" width="384" height="64" fill="url(#m-brick)"/>` +
-    `<rect x="1000" y="470" width="320" height="64" fill="url(#m-brick)"/>` +
+    `<rect x="96" y="560" width="384" height="64" fill="url(#m-brick)" stroke="#5a2a10" stroke-width="6"/>` +
+    `<rect x="1000" y="470" width="320" height="64" fill="url(#m-brick)" stroke="#5a2a10" stroke-width="6"/>` +
     starBlock(120, 400, 0) +
     starBlock(256, 400, 2.3) +
     starBlock(392, 400, 4.1) +
@@ -402,12 +403,12 @@ export function pixelMeadowSvg(): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">` +
     `<defs>` +
-    `<linearGradient id="m-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc4ff"/><stop offset="1" stop-color="#c9ecff"/></linearGradient>` +
+    `<linearGradient id="m-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="1" stop-color="#a6e0ff"/></linearGradient>` +
     `<pattern id="m-brick" width="64" height="32" patternUnits="userSpaceOnUse">` +
-    `<rect width="64" height="32" fill="#c86b3c"/><rect y="14" width="64" height="4" fill="#8e4524"/><rect x="30" width="4" height="14" fill="#8e4524"/><rect x="0" y="18" width="4" height="14" fill="#8e4524"/>` +
+    `<rect width="64" height="32" fill="#e0743a"/><rect y="14" width="64" height="4" fill="#7a3414"/><rect x="30" width="4" height="14" fill="#7a3414"/><rect x="0" y="18" width="4" height="14" fill="#7a3414"/>` +
     `</pattern>` +
     `<pattern id="m-dirt" width="32" height="32" patternUnits="userSpaceOnUse">` +
-    `<rect width="32" height="32" fill="#9b6236"/><rect x="4" y="6" width="6" height="4" fill="#7d4c29"/><rect x="20" y="20" width="6" height="4" fill="#7d4c29"/><rect x="18" y="4" width="4" height="4" fill="#b37a4a"/>` +
+    `<rect width="32" height="32" fill="#b8743d"/><rect x="4" y="6" width="6" height="4" fill="#8a4f22"/><rect x="20" y="20" width="6" height="4" fill="#8a4f22"/><rect x="18" y="4" width="4" height="4" fill="#b37a4a"/>` +
     `</pattern>` +
     `</defs>` +
     `<style>` +
@@ -436,13 +437,14 @@ export function pixelMeadowSvg(): string {
     `</style>` +
     `<rect width="${W}" height="${H}" fill="url(#m-sky)"/>` +
     clouds +
-    `<path d="M0 700Q200 500 420 680T860 660T1300 640T1600 660V${H}H0Z" fill="#7fcf6a"/>` +
-    `<path d="M0 760Q260 640 520 740T1040 730T1600 720V${H}H0Z" fill="#5bb84f"/>` +
+    `<path d="M0 700Q200 500 420 680T860 660T1300 640T1600 660V${H}H0Z" fill="#5fd35a" stroke="#1f6b2a" stroke-width="6"/>` +
+    `<path d="M0 760Q260 640 520 740T1040 730T1600 720V${H}H0Z" fill="#38b544" stroke="#1f6b2a" stroke-width="6"/>` +
     windmill +
     ledges +
     gems +
-    `<rect y="${ground * 8}" width="${W}" height="16" fill="#3fae49"/>` +
+    `<rect y="${ground * 8}" width="${W}" height="16" fill="#2ecc40"/>` +
     `<rect y="${ground * 8 + 16}" width="${W}" height="${H - ground * 8 - 16}" fill="url(#m-dirt)"/>` +
+    `<rect y="${ground * 8 + 16}" width="${W}" height="6" fill="#1f6b2a"/>` +
     flowers +
     stumpWithFlower(1140, ground * 8, 2) +
     `<g transform="translate(0 ${ground * 8 - 64})"><g class="m-walk"><g class="m-hop">${pip()}</g></g></g>` +
