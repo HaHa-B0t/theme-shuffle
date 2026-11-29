@@ -1,7 +1,7 @@
 // Themes of this mod's own, beside the ones copied from theme-examples.
 // A live theme redraws from the session's usage: its `live` builds the SVG from the latest figures.
 import type { Theme } from './themes'
-import type { LiveUsage } from '../types'
+import type { LiveUsage, MeadowFx } from '../types'
 
 /** `live` gets the session's figures and the clock (ms), so time-based parts pick up where they were on a redraw. */
 export type ShuffleTheme = Theme & { live?: (usage: LiveUsage, nowMs?: number) => string }
@@ -289,7 +289,34 @@ function pip(): string {
  * A star block: a golden block with a white star that bobs gently. Every few seconds it gives a little bump and a
  * sparkle floats up out of it. `delay` offsets its timing from the other blocks.
  */
-function starBlock(leftPt: number, topPt: number, delay: number, scale = 2): string {
+/** A little pixel Clawd (32 wide, 17 tall at the origin): orange body, two eyes, side claws, four legs. */
+function littleClawd(): string {
+  const o = '#d97757'
+  const k = '#1a1a1a'
+  return (
+    `<rect x="4" y="0" width="24" height="12" fill="${o}"/>` +
+    `<rect x="0" y="4" width="4" height="4" fill="${o}"/><rect x="28" y="4" width="4" height="4" fill="${o}"/>` +
+    `<rect x="9" y="3" width="3" height="4" fill="${k}"/><rect x="20" y="3" width="3" height="4" fill="${k}"/>` +
+    `<rect x="6" y="12" width="3" height="5" fill="${o}"/><rect x="11" y="12" width="3" height="5" fill="${o}"/>` +
+    `<rect x="18" y="12" width="3" height="5" fill="${o}"/><rect x="23" y="12" width="3" height="5" fill="${o}"/>`
+  )
+}
+
+/** An animation delay that, given the clock, resumes a loop of `period` seconds at the same phase on every redraw. */
+function lag(offset: number, period: number, t: number | undefined): string {
+  return `-${r1(offset + (t === undefined ? 0 : t % period))}s`
+}
+
+const CLAWD_MS = 3000
+
+function starBlock(
+  leftPt: number,
+  topPt: number,
+  delay: number,
+  scale = 2,
+  t?: number,
+  clawdAgeMs = Infinity,
+): string {
   // Drawn as a 32-point block at the origin, then moved to (leftPt, topPt) and scaled up.
   const x = 0
   const y = 0
@@ -307,7 +334,12 @@ function starBlock(leftPt: number, topPt: number, delay: number, scale = 2): str
   }
   return (
     `<g transform="translate(${leftPt} ${topPt}) scale(${scale})">` +
-    `<g class="m-bob" style="animation-delay:-${delay}s"><g class="m-bump" style="animation-delay:-${delay}s">` +
+    `<g class="m-bob" style="animation-delay:${lag(delay, 3, t)}">` +
+    // A clicked block pops a little Clawd up out of it (drawn first, so the block hides him at rest).
+    (clawdAgeMs >= 0 && clawdAgeMs < CLAWD_MS
+      ? `<g class="m-pop" style="animation-delay:-${r1(clawdAgeMs / 1000)}s"><g class="m-wiggle">${littleClawd()}</g></g>`
+      : '') +
+    `<g class="m-bump" style="animation-delay:${lag(delay, 7, t)}">` +
     px(x, y, 4, 4, '#ffc928') +
     px(x, y, 4, 1, '#fff09a') +
     px(x + 3, y + 1, 1, 3, '#d98c12') +
@@ -315,7 +347,7 @@ function starBlock(leftPt: number, topPt: number, delay: number, scale = 2): str
     `<rect width="32" height="32" fill="none" stroke="#6b3a00" stroke-width="3"/>` +
     `<path transform="translate(${cx} ${cy})" d="${star(10)}" fill="#ffffff"/>` +
     `</g>` +
-    `<g transform="translate(${cx} ${top})"><g class="m-sparkle" style="animation-delay:-${delay}s">` +
+    `<g transform="translate(${cx} ${top})"><g class="m-sparkle" style="animation-delay:${lag(delay, 7, t)}">` +
     `<path d="${star(7)}" fill="#fff6c2"/>` +
     `</g></g></g></g>`
   )
@@ -325,7 +357,7 @@ function starBlock(leftPt: number, topPt: number, delay: number, scale = 2): str
  * A hollow tree stump standing on the grass at (x, ground). Every so often a friendly snapping flower peeks out of it,
  * opens and closes its petals a few times, and ducks back in. The stump's front hides the flower while it is inside.
  */
-function stumpWithFlower(leftPt: number, groundPt: number, scale = 2): string {
+function stumpWithFlower(leftPt: number, groundPt: number, scale = 2, duckAgeMs = Infinity): string {
   // Drawn with its foot at the origin (the grass line is y 0), then moved into place and scaled up.
   const x = 0
   const ground = 0
@@ -334,7 +366,11 @@ function stumpWithFlower(leftPt: number, groundPt: number, scale = 2): string {
   const top = ground - h
   const mid = x + w / 2
   const flower =
-    `<g transform="translate(${mid} ${top})"><g class="m-peek">` +
+    // Clicked while out, the flower ducks back in and stays down; otherwise it peeks on its own beat.
+    `<g transform="translate(${mid} ${top})">` +
+    (duckAgeMs >= 0 && duckAgeMs < Infinity
+      ? `<g class="m-duck" style="animation-delay:-${r1(duckAgeMs / 1000)}s">`
+      : `<g class="m-peek">`) +
     `<rect x="-4" y="-40" width="8" height="64" fill="#3c9a3c"/>` +
     `<rect x="4" y="-14" width="16" height="8" fill="#55c25a"/><rect x="-20" y="-2" width="16" height="8" fill="#55c25a"/>` +
     `<g transform="translate(0 -52)"><g class="m-snap">` +
@@ -362,9 +398,9 @@ function stumpWithFlower(leftPt: number, groundPt: number, scale = 2): string {
 }
 
 /** A floating gem that turns slowly in place. */
-function gem(cx: number, cy: number, delay: number): string {
+function gem(cx: number, cy: number, delay: number, t?: number): string {
   return (
-    `<g transform="translate(${cx} ${cy})"><g class="m-spin" style="animation-delay:-${delay}s">` +
+    `<g transform="translate(${cx} ${cy})"><g class="m-spin" style="animation-delay:${lag(delay, 3.2, t)}">` +
     `<path d="M0 -14L10 0L0 14L-10 0Z" fill="#ff6fa8"/><path d="M0 -14L10 0L0 0Z" fill="#ffb3d1"/>` +
     `</g></g>`
   )
@@ -374,9 +410,36 @@ function gem(cx: number, cy: number, delay: number): string {
  * Pixel Meadow: an original retro side-scroller scene. Puffy clouds drift over green hills, a windmill turns, brick
  * ledges float with gem blocks, pink gems turn in the air, and Pip the seed sprout hops along the grass.
  */
-export function pixelMeadowSvg(): string {
+/** Where Pixel Meadow's star blocks sit (top-left, in points) and how big they are, for drawing and for clicks. */
+export const MEADOW_BLOCKS: readonly { x: number; y: number; delay: number }[] = [
+  { x: 120, y: 400, delay: 0 },
+  { x: 256, y: 400, delay: 2.3 },
+  { x: 392, y: 400, delay: 4.1 },
+  { x: 1110, y: 310, delay: 5.2 },
+]
+export const MEADOW_BLOCK_SIZE = 64
+/** The stump's left edge and width in points, and the 11 s beat its flower peeks on. */
+export const MEADOW_STUMP = { x: 1140, w: 160 } as const
+export const PEEK_S = 11
+
+/**
+ * Pixel Meadow. `fx`: what a click set off (a Clawd out of a block, the flower ducking). `nowMs`: the clock, so every
+ * loop resumes at the same phase when a click redraws the scene, instead of starting over.
+ */
+export function pixelMeadowSvg(fx: MeadowFx = {}, nowMs?: number): string {
   // In 8-point pixels: 800 points, high enough that a wide window's crop still shows the grass and Pip.
   const ground = 100
+  const t = nowMs === undefined ? undefined : nowMs / 1000
+  const age = (at: number | undefined) => (at === undefined || nowMs === undefined ? Infinity : nowMs - at)
+  const clawdAge = age(fx.clawdAt)
+  const ducking = nowMs !== undefined && fx.plantHideUntil !== undefined && nowMs < fx.plantHideUntil
+  const phase =
+    t === undefined
+      ? ''
+      : `.m-drift-a{animation-delay:${lag(0, 180, t)}}.m-drift-b{animation-delay:${lag(0, 280, t)}}` +
+        `.m-peek{animation-delay:${lag(0, PEEK_S, t)}}.m-snap{animation-delay:${lag(0, 0.9, t)}}` +
+        `.m-turn{animation-delay:${lag(0, 24, t)}}.m-walk{animation-delay:${lag(0, 52, t)}}` +
+        `.m-hop{animation-delay:${lag(0, 1.3, t)}}`
   const clouds =
     `<g class="m-drift-a">${pixelCloud(10, 10)}${pixelCloud(120, 6)}</g>` +
     `<g class="m-drift-b">${pixelCloud(60, 16)}${pixelCloud(165, 12)}</g>`
@@ -387,11 +450,8 @@ export function pixelMeadowSvg(): string {
   const ledges =
     `<rect x="96" y="560" width="384" height="64" fill="url(#m-brick)" stroke="#5a2a10" stroke-width="6"/>` +
     `<rect x="1000" y="470" width="320" height="64" fill="url(#m-brick)" stroke="#5a2a10" stroke-width="6"/>` +
-    starBlock(120, 400, 0) +
-    starBlock(256, 400, 2.3) +
-    starBlock(392, 400, 4.1) +
-    starBlock(1110, 310, 5.2)
-  const gems = gem(300, 330, 0) + gem(1240, 260, 0.8) + gem(760, 420, 1.6) + gem(560, 620, 2.4)
+    MEADOW_BLOCKS.map((b, i) => starBlock(b.x, b.y, b.delay, 2, t, fx.clawdBlock === i ? clawdAge : Infinity)).join('')
+  const gems = gem(300, 330, 0, t) + gem(1240, 260, 0.8, t) + gem(760, 420, 1.6, t) + gem(560, 620, 2.4, t)
   const windmill =
     `<g transform="translate(1430 ${ground * 8 - 10})">` +
     `<path d="M-22 0L-14 -150L14 -150L22 0Z" fill="#e9dcc3"/><rect x="-8" y="-40" width="16" height="40" fill="#8a5a3c"/>` +
@@ -434,6 +494,15 @@ export function pixelMeadowSvg(): string {
     `@keyframes m-walk{from{transform:translateX(180px)}to{transform:translateX(1300px)}}` +
     `.m-hop{animation:m-hop 1.3s ease-in-out infinite}` +
     `@keyframes m-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-38px)}}` +
+    // A clicked block: Clawd rises out, wiggles a moment, and sinks back (3 s, once).
+    `.m-pop{animation:m-pop 3s ease-out 1 forwards}` +
+    `@keyframes m-pop{0%{transform:translateY(30px)}14%,72%{transform:translateY(-34px)}80%{transform:translateY(-40px)}100%{transform:translateY(30px)}}` +
+    `.m-wiggle{animation:m-wiggle 0.4s ease-in-out infinite}` +
+    `@keyframes m-wiggle{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}` +
+    // A clicked flower ducks into the stump fast and stays down until its beat starts over.
+    `.m-duck{animation:m-duck 11s ease-in 1 forwards}` +
+    `@keyframes m-duck{0%{transform:translateY(0)}3%,100%{transform:translateY(110px)}}` +
+    phase +
     `</style>` +
     `<rect width="${W}" height="${H}" fill="url(#m-sky)"/>` +
     clouds +
@@ -446,7 +515,7 @@ export function pixelMeadowSvg(): string {
     `<rect y="${ground * 8 + 16}" width="${W}" height="${H - ground * 8 - 16}" fill="url(#m-dirt)"/>` +
     `<rect y="${ground * 8 + 16}" width="${W}" height="6" fill="#1f6b2a"/>` +
     flowers +
-    stumpWithFlower(1140, ground * 8, 2) +
+    stumpWithFlower(MEADOW_STUMP.x, ground * 8, 2, ducking ? age(fx.plantHideAt) : Infinity) +
     `<g transform="translate(0 ${ground * 8 - 64})"><g class="m-walk"><g class="m-hop">${pip()}</g></g></g>` +
     `</svg>`
   )
@@ -468,6 +537,6 @@ export const CUSTOM_THEMES: readonly ShuffleTheme[] = [
     blurb: 'A sunny retro platformer: Pip hops past brick ledges, bumping star blocks and a stump where a snapping flower peeks out.',
     window: 'light',
     glass: { blur: 14, tint: '#eaf6ff', opacity: 0.55 },
-    scene: pixelMeadowSvg,
+    scene: () => pixelMeadowSvg(),
   },
 ]

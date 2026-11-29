@@ -20,8 +20,14 @@ export type LastTheme = { set?: object }
 /** This session's copy of the shared mouse setting: the cursor shape and the glow over the backdrop. */
 export type FxState = { mouse?: boolean }
 
+/**
+ * Pixel Meadow's clicks, in clock ms. `clawdAt`/`clawdBlock`: a little Clawd popped out of that star block (0-3).
+ * `plantHideAt`/`plantHideUntil`: the flower was clicked and ducks into its stump until then.
+ */
+export type MeadowFx = { clawdAt?: number; clawdBlock?: number; plantHideAt?: number; plantHideUntil?: number }
+
 declare module 'claude-code' {
   interface PluginState {
-    'theme-shuffle': { usage: Shaped<LiveUsage>; card: Shaped<CardState>; last: Shaped<LastTheme>; fx: Shaped<FxState> }
+    'theme-shuffle': { usage: Shaped<LiveUsage>; card: Shaped<CardState>; last: Shaped<LastTheme>; fx: Shaped<FxState>; meadow: Shaped<MeadowFx> }
   }
 }

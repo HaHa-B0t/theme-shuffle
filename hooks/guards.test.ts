@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { ambientFor } from './ambient'
-import { CUSTOM_THEMES, snowdriftSvg } from './custom-themes'
+import { CUSTOM_THEMES, pixelMeadowSvg, snowdriftSvg } from './custom-themes'
 import { THEMES, sceneFault, sceneOf } from './themes'
 
 // The app refuses an Svg source over this many characters.
@@ -56,4 +56,15 @@ test('Snowdrift: loops keep their phase across redraws, and an unknown context s
   expect(unknown).toContain('>—<')
   expect(unknown).not.toContain('>0%<')
   expect(snowdriftSvg({ context: 0 })).toContain('>0%<')
+})
+
+test('Pixel Meadow: a clicked star block pops Clawd out for 3 s, and a clicked flower ducks until its beat ends', () => {
+  expect(pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 1 }, 2000)).toContain('class="m-pop"')
+  expect(pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 1 }, 5000)).not.toContain('class="m-pop"')
+  expect(pixelMeadowSvg({}, 2000)).not.toContain('class="m-pop"')
+  expect(pixelMeadowSvg({ plantHideAt: 1000, plantHideUntil: 4000 }, 2000)).toContain('class="m-duck"')
+  expect(pixelMeadowSvg({ plantHideAt: 1000, plantHideUntil: 4000 }, 5000)).not.toContain('class="m-duck"')
+  // With the clock, the loops resume at their phase on a redraw.
+  expect(pixelMeadowSvg({}, 30_000)).toContain('.m-walk{animation-delay:-30.0s}')
+  expect(pixelMeadowSvg({ clawdAt: 0, clawdBlock: 0 }, 1).length).toBeLessThanOrEqual(131_072)
 })

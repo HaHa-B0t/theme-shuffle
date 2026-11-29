@@ -4,12 +4,12 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { ambientFor } from './ambient'
 import { checkClipsOncePerUpdate, engineIo } from './clip-check'
-import { CUSTOM_THEMES } from './custom-themes'
+import { CUSTOM_THEMES, MEADOW_BLOCKS, MEADOW_BLOCK_SIZE, MEADOW_STUMP, PEEK_S, pixelMeadowSvg } from './custom-themes'
 import type { ShuffleTheme } from './custom-themes'
 import { overShader, withGlow } from './interactive'
 import type { Glow } from './interactive'
 import { THEMES as COPIED, sceneFault, sceneOf } from './themes'
-import type { CardState, FxState, LastTheme, LiveUsage } from '../types'
+import type { CardState, FxState, LastTheme, LiveUsage, MeadowFx } from '../types'
 
 type Theme = ShuffleTheme
 // Every theme has a sound: its own where it came with one, else a calm one from ./ambient.
@@ -79,6 +79,8 @@ const card = atom({ plugin: 'theme-shuffle', key: 'card' } as const, {}, { shape
 const last = atom({ plugin: 'theme-shuffle', key: 'last' } as const, {}, { shape: 'last-1' })
 // Whether the mouse effects are on, copied here from the shared settings so a change redraws the backdrop.
 const fx = atom({ plugin: 'theme-shuffle', key: 'fx' } as const, {}, { shape: 'fx-1' })
+// Pixel Meadow's clicks (a Clawd out of a star block, the flower ducking). A write redraws the backdrop.
+const meadow = atom({ plugin: 'theme-shuffle', key: 'meadow' } as const, {}, { shape: 'meadow-1' })
 
 /** Copies the shared mouse setting into this session's atom when it differs, which redraws the backdrop. */
 async function syncFx($: EngineInterface, settings: Settings): Promise<void> {
@@ -176,11 +178,16 @@ async function loadCurrent($: EngineInterface): Promise<Current | undefined> {
 }
 
 /** Puts a theme behind this session's chat, with its sound where the app takes it. */
-async function show($: EngineInterface, theme: Theme): Promise<void> {
-  if (shown === theme.id) return
+/**
+ * Puts a theme behind this session's chat, with its sound where the app takes it.
+ * `mark`: set it again even if it is up, with the backdrop id ending "-<mark>", a signal other mods can watch
+ * (Pixel Meadow's "clawd" tells Clawd pet a little Clawd just popped out of a star block).
+ */
+async function show($: EngineInterface, theme: Theme, mark?: string): Promise<void> {
+  if (mark === undefined && shown === theme.id) return
   const base = {
     // The scene name goes under both names: newer apps read `scene`, older ones `id`.
-    backdrop: { scene: theme.id, id: theme.id, glass: theme.glass },
+    backdrop: { scene: theme.id, id: mark === undefined ? theme.id : `${theme.id}-${mark}`, glass: theme.glass },
     overrideColorScheme: theme.window,
   }
   let result: Awaited<ReturnType<EngineInterface['theme']['set']>>
@@ -552,13 +559,55 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // Pixel Meadow answers clicks on the bare backdrop: a star block pops a little Clawd out (and tells Clawd pet, which
+  // gets a fright), and the flower, if it is out, ducks back into its stump. The app gives the click in 1/64ths of the
+  // window and not the window's size, so the scene's points are read for a common wide window and the targets are
+  // generous.
+  on('ui.pointer', async ($, e, next) => {
+    const result = await next(e)
+    if (e.scene !== 'pixel-meadow') return result
+    const theme = themeOf('pixel-meadow')
+    if (theme === undefined) return result
+    const vx = e.x * 1600
+    const vy = 50 + e.y * 900
+    const now = await $.clock.now()
+    const pad = 70
+    const half = MEADOW_BLOCK_SIZE / 2
+    const near = MEADOW_BLOCKS.map((b, i) => ({ i, d: Math.hypot(vx - (b.x + half), vy - (b.y + half)) }))
+      .filter(h => Math.abs(vx - (MEADOW_BLOCKS[h.i]!.x + half)) <= half + pad && Math.abs(vy - (MEADOW_BLOCKS[h.i]!.y + half)) <= half + pad)
+      .sort((a, b) => a.d - b.d)[0]
+    if (near !== undefined) {
+      await update($, meadow, (was: MeadowFx): MeadowFx => ({ ...was, clawdAt: now, clawdBlock: near.i }))
+      // The same theme set again with a marked id: Clawd pet watches theme sets and reacts to "-clawd".
+      quietly($, () => show($, theme, 'clawd'))
+      return result
+    }
+    const onStump = vx >= MEADOW_STUMP.x - pad && vx <= MEADOW_STUMP.x + MEADOW_STUMP.w + pad && vy >= 430 && vy <= 830
+    if (onStump) {
+      // Only while the flower is out (its 11 s beat: rising at 5.5 s, out 6.6 to 9.2 s, sinking by 10.3 s).
+      const beat = (now / 1000) % PEEK_S
+      if (beat >= 6 && beat <= 9.8) {
+        const until = now + (PEEK_S - beat) * 1000
+        await update($, meadow, (was: MeadowFx): MeadowFx => ({ ...was, plantHideAt: now, plantHideUntil: until }))
+        // Redraw when its beat starts over, so it goes back to peeking on its own.
+        $.clock.after(until - now + 50, () => quietly($, () => update($, meadow, (was: MeadowFx): MeadowFx => ({ ...was }))))
+      }
+    }
+    return result
+  })
+
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.props.plugin !== PLUGIN || e.surface !== 'desktop') return next(e)
     const theme = themeOf(typeof e.props.scene === 'string' ? e.props.scene : undefined)
     if (theme === undefined) return next(e)
     const { Svg, Shader } = $.ui.resolve(e)
     // A live theme is drawn fresh from this session's figures; reading the atom redraws it when they change.
-    const drawn = theme.live === undefined ? sceneOf(theme) : theme.live(await read($, usage), await $.clock.now())
+    const drawn =
+      theme.id === 'pixel-meadow'
+        ? pixelMeadowSvg(await read($, meadow), await $.clock.now())
+        : theme.live === undefined
+          ? sceneOf(theme)
+          : theme.live(await read($, usage), await $.clock.now())
     // Mouse effects (unless /theme-shuffle cursor off): the theme's cursor shape over the bare backdrop, and a soft
     // glow that follows the mouse on scenes with no shader of their own. Reading the atom redraws on a change.
     const mouse = ((await read($, fx)) as FxState).mouse !== false
