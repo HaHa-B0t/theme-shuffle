@@ -553,6 +553,117 @@ export function pixelMeadowSvg(fx: MeadowFx = {}, nowMs?: number): string {
   )
 }
 
+/** An original low sports car, side on, facing right: a wedge body, glass, two wheels, a headlight beam. */
+function neonCar(body: string, trim: string): string {
+  return (
+    `<path d="M200 -10L260 -12L250 4L200 6Z" fill="#fff2b3" opacity="0.35"/>` +
+    `<path d="M0 -6L10 -22L70 -30L110 -46L160 -46L196 -24L200 -6L196 4L4 4Z" fill="${body}"/>` +
+    `<path d="M76 -30L114 -42L150 -42L176 -26Z" fill="#1b2140"/>` +
+    `<path d="M2 -14L198 -14" stroke="${trim}" stroke-width="2" opacity="0.9"/>` +
+    `<rect x="190" y="-14" width="8" height="5" fill="#fff6c9"/><rect x="0" y="-14" width="6" height="5" fill="#ff3355"/>` +
+    `<circle cx="44" cy="4" r="15" fill="#0b0d18"/><circle cx="44" cy="4" r="6" fill="#8a93b8"/>` +
+    `<circle cx="160" cy="4" r="15" fill="#0b0d18"/><circle cx="160" cy="4" r="6" fill="#8a93b8"/>`
+  )
+}
+
+/** A palm tree silhouette, its fronds swaying, rooted at (x, base), `h` tall. */
+function palm(x: number, base: number, h: number, lean: number, delay: number): string {
+  const top = base - h
+  const fronds = [-150, -115, -70, -25, 15, 50]
+    .map(a => {
+      const r = (a * Math.PI) / 180
+      const ex = Math.cos(r) * 120
+      const ey = Math.sin(r) * 60 + 40
+      return `<path d="M0 0Q${r1(ex * 0.5)} ${r1(ey * 0.2 - 30)} ${r1(ex)} ${r1(ey)}" stroke="#12081f" stroke-width="10" fill="none" stroke-linecap="round"/>`
+    })
+    .join('')
+  return (
+    `<path d="M${x - 10} ${base}Q${x + lean * 0.4} ${base - h * 0.5} ${x + lean} ${top}L${x + lean + 10} ${top}Q${x + lean * 0.4 + 14} ${base - h * 0.5} ${x + 12} ${base}Z" fill="#12081f"/>` +
+    `<g transform="translate(${x + lean + 5} ${top})"><g class="n-sway" style="animation-delay:-${delay}s">${fronds}</g></g>`
+  )
+}
+
+/**
+ * Neon Coast: an original late-night city by the sea. A striped synthwave sun sets behind a skyline with flickering
+ * windows and one neon sign, palms sway along a coastal highway, and sports cars cruise past with their lights on.
+ */
+export function neonCoastSvg(): string {
+  const horizon = 640
+  const rnd = seeded(23)
+  let stars = ''
+  for (let i = 0; i < 60; i += 1) {
+    stars += `<circle class="n-tw" style="animation-delay:-${r1(rnd() * 6)}s" cx="${r1(rnd() * W)}" cy="${r1(rnd() * 330)}" r="${r1(0.8 + rnd() * 1.3)}"/>`
+  }
+  // The skyline: towers of seeded heights, windows lit at random, some flickering.
+  let towers = ''
+  let windows = ''
+  let x = -10
+  while (x < W) {
+    const w = 50 + Math.floor(rnd() * 70)
+    // Low buildings in the middle, so the setting sun shows between the towers.
+    const mid = x + w > 560 && x < 1040
+    const h = mid ? 30 + Math.floor(rnd() * 50) : 90 + Math.floor(rnd() * 230)
+    const top = horizon - h
+    towers += `<rect x="${x}" y="${top}" width="${w}" height="${h + 2}" fill="${rnd() < 0.5 ? '#1c0f33' : '#241341'}"/>`
+    for (let wy = top + 14; wy < horizon - 12; wy += 18) {
+      for (let wx = x + 8; wx < x + w - 10; wx += 14) {
+        const lit = rnd()
+        if (lit < 0.28) windows += `<rect x="${wx}" y="${wy}" width="6" height="8" fill="#ffd27a" opacity="0.85"/>`
+        else if (lit < 0.32) windows += `<rect class="n-flick" style="animation-delay:-${r1(rnd() * 5)}s" x="${wx}" y="${wy}" width="6" height="8" fill="#7af0ff"/>`
+      }
+    }
+    x += w + 6
+  }
+  const sun =
+    `<circle cx="800" cy="${horizon - 70}" r="190" fill="url(#n-sun)"/>` +
+    [0, 1, 2, 3, 4, 5].map(i => `<rect x="600" y="${horizon - 70 + 20 + i * 26}" width="400" height="${4 + i * 3}" fill="url(#n-sky)"/>`).join('')
+  const sign =
+    `<g transform="translate(250 ${horizon - 230})"><rect x="-6" y="-6" width="172" height="58" rx="10" fill="none" stroke="#ff4fd8" stroke-width="4" class="n-buzz"/>` +
+    `<text x="80" y="32" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="30" letter-spacing="4" fill="#ff8ae6" class="n-buzz">NIGHTS</text></g>`
+  const road = horizon + 70
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">` +
+    `<defs>` +
+    `<linearGradient id="n-sky" x1="0" y1="0" x2="0" y2="${horizon}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#120626"/><stop offset="0.45" stop-color="#4a1458"/><stop offset="0.8" stop-color="#c93a6e"/><stop offset="1" stop-color="#ff9a5a"/></linearGradient>` +
+    `<linearGradient id="n-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset="0.55" stop-color="#ff8a4c"/><stop offset="1" stop-color="#ff3c8e"/></linearGradient>` +
+    `<linearGradient id="n-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1550"/><stop offset="1" stop-color="#0c0820"/></linearGradient>` +
+    `</defs>` +
+    `<style>` +
+    `.n-tw{fill:#f4e8ff;animation:n-tw 6s ease-in-out infinite}@keyframes n-tw{0%,100%{opacity:.9}50%{opacity:.3}}` +
+    `.n-flick{animation:n-flick 5s steps(1) infinite}@keyframes n-flick{0%,62%,70%,100%{opacity:1}64%,68%{opacity:.15}}` +
+    `.n-buzz{animation:n-buzz 7s steps(1) infinite}@keyframes n-buzz{0%,91%,95%,100%{opacity:1}92%,94%{opacity:.35}}` +
+    `.n-sway{animation:n-sway 6s ease-in-out infinite alternate}@keyframes n-sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}` +
+    `.n-lane{animation:n-lane 1.2s linear infinite}@keyframes n-lane{from{transform:translateX(0)}to{transform:translateX(-120px)}}` +
+    `.n-car-a{animation:n-car-a 9s linear infinite}@keyframes n-car-a{from{transform:translateX(-320px)}to{transform:translateX(1900px)}}` +
+    `.n-car-b{animation:n-car-b 13s linear infinite}@keyframes n-car-b{from{transform:translateX(1900px)}to{transform:translateX(-320px)}}` +
+    `.n-wave{animation:n-wave 5s ease-in-out infinite alternate}@keyframes n-wave{from{transform:translateX(-20px)}to{transform:translateX(20px)}}` +
+    `</style>` +
+    `<rect width="${W}" height="${horizon}" fill="url(#n-sky)"/>` +
+    stars +
+    sun +
+    towers +
+    windows +
+    sign +
+    // Seawall and the highway.
+    `<rect y="${horizon}" width="${W}" height="40" fill="#160a2a"/>` +
+    `<rect y="${horizon + 40}" width="${W}" height="110" fill="#1d1b2e"/>` +
+    `<rect y="${horizon + 40}" width="${W}" height="4" fill="#ff4fd8" opacity="0.7"/>` +
+    `<rect y="${horizon + 146}" width="${W}" height="4" fill="#45e6ff" opacity="0.7"/>` +
+    `<g class="n-lane">${Array.from({ length: 16 }, (_, i) => `<rect x="${i * 120}" y="${road + 22}" width="60" height="5" fill="#ffd27a" opacity="0.8"/>`).join('')}</g>` +
+    `<g transform="translate(0 ${road + 8})"><g class="n-car-a">${neonCar('#ff2e88', '#7af0ff')}</g></g>` +
+    // The other lane drives the other way: the car mirrored inside its moving group.
+    `<g transform="translate(0 ${road + 62})"><g class="n-car-b"><g transform="translate(200 0) scale(-1 1)">${neonCar('#2ec5ff', '#ff8ae6')}</g></g></g>` +
+    // The sea below, with the sun's light on it.
+    `<rect y="${horizon + 150}" width="${W}" height="${H - horizon - 150}" fill="url(#n-sea)"/>` +
+    `<g class="n-wave">${[0, 1, 2, 3, 4].map(i => `<rect x="${660 + i * 14}" y="${horizon + 175 + i * 28}" width="${280 - i * 28}" height="4" fill="#ff8a4c" opacity="${r1(0.6 - i * 0.1)}"/>`).join('')}</g>` +
+    palm(90, horizon + 150, 360, 40, 0) +
+    palm(250, horizon + 150, 280, -30, 1.7) +
+    palm(1400, horizon + 150, 330, -45, 0.9) +
+    palm(1540, horizon + 150, 260, 25, 2.6) +
+    `</svg>`
+  )
+}
+
 export const CUSTOM_THEMES: readonly ShuffleTheme[] = [
   {
     id: 'snowdrift',
@@ -570,5 +681,13 @@ export const CUSTOM_THEMES: readonly ShuffleTheme[] = [
     window: 'light',
     glass: { blur: 14, tint: '#eaf6ff', opacity: 0.55 },
     scene: () => pixelMeadowSvg(),
+  },
+  {
+    id: 'neon-coast',
+    title: 'Neon Coast',
+    blurb: 'A late-night city by the sea: a striped sunset, a flickering skyline, swaying palms and sports cars cruising the coast road.',
+    window: 'dark',
+    glass: { blur: 16, tint: '#1a0b2e', opacity: 0.55 },
+    scene: neonCoastSvg,
   },
 ]

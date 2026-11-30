@@ -258,6 +258,19 @@ const MEADOW = sound(
   'triangle',
 )
 
+/** Neon Coast: a warm synth pad, distant traffic hiss, waves on the seawall, and a soft synth note now and then. */
+const NEON = sound(
+  [
+    pad(['A2', 'E3', 'C4', 'G4'], 0.13, 'triangle', 900, 0.06),
+    wash('pink', 300, 900, 0.22, 0.08, 0.5),
+    wash('brown', 120, 300, 0.2, 0.05, 0.3),
+    notes('triangle', A_MINOR, 0.12, 0.05, 1.6),
+  ],
+  0.45,
+  AM_CHORD,
+  'triangle',
+)
+
 /** By the theme's id, its day and night entries under one name. */
 export const AMBIENT: Readonly<Record<string, Sound>> = {
   'honu-lagoon': SHORE,
@@ -276,6 +289,7 @@ export const AMBIENT: Readonly<Record<string, Sound>> = {
   'snow-pines': SNOW,
   snowdrift: SNOW,
   'pixel-meadow': MEADOW,
+  'neon-coast': NEON,
   'braille-stars': STARS,
   'star-chart': STARS,
   aurora: AURORA,
