@@ -58,9 +58,16 @@ test('Snowdrift: loops keep their phase across redraws, and an unknown context s
   expect(snowdriftSvg({ context: 0 })).toContain('>0%<')
 })
 
-test('Pixel Meadow: a clicked star block pops Clawd out for 3 s, and a clicked flower ducks until its beat ends', () => {
-  expect(pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 1 }, 2000)).toContain('class="m-pop"')
-  expect(pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 1 }, 5000)).not.toContain('class="m-pop"')
+test('Pixel Meadow: a clicked star block pops Clawd out and he walks off (10 s), and a clicked flower ducks until its beat ends', () => {
+  const walking = pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 1 }, 2000)
+  expect(walking).toContain('class="m-pop"')
+  expect(walking).toContain('class="m-trek"')
+  // Block 1 is on the left, so he walks off the right edge; block 3 is on the right, so he heads left (mirrored).
+  expect(walking).toContain('translate(1640.0px,766.0px)')
+  expect(pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 3 }, 2000)).toContain('translate(-110.0px,766.0px)')
+  expect(pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 3 }, 2000)).toContain('scale(-2 2)')
+  expect(pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 1 }, 12_000)).not.toContain('class="m-pop"')
+  expect(pixelMeadowSvg({ clawdAt: 1000, clawdBlock: 1 }, 12_000)).not.toContain('class="m-trek"')
   expect(pixelMeadowSvg({}, 2000)).not.toContain('class="m-pop"')
   expect(pixelMeadowSvg({ plantHideAt: 1000, plantHideUntil: 4000 }, 2000)).toContain('class="m-duck"')
   expect(pixelMeadowSvg({ plantHideAt: 1000, plantHideUntil: 4000 }, 5000)).not.toContain('class="m-duck"')

@@ -307,7 +307,37 @@ function lag(offset: number, period: number, t: number | undefined): string {
   return `-${r1(offset + (t === undefined ? 0 : t % period))}s`
 }
 
-const CLAWD_MS = 3000
+/** A clicked block's Clawd: pops out (first 10%), jumps down to the grass and walks off the far side of the scene. */
+const CLAWD_MS = 10000
+
+/**
+ * The Clawd who walks off. He takes over from the one popping out of the block at 10% (same spot, same size), jumps
+ * down to the grass and walks off the side farther from his block, so he crosses the scene. `ageMs` resumes him at
+ * the same point when a click redraws the backdrop.
+ */
+function clawdTrek(block: { x: number; y: number }, groundPt: number, ageMs: number): string {
+  if (!(ageMs >= 0 && ageMs < CLAWD_MS)) return ''
+  const dir = block.x + 32 < W / 2 ? 1 : -1
+  const x0 = block.x
+  const y0 = block.y - 68
+  const floor = groundPt - 34
+  const end = dir > 0 ? W + 40 : -110
+  const at = (x: number, y: number) => `transform:translate(${r1(x)}px,${r1(y)}px)`
+  const keys =
+    `@keyframes m-trek{` +
+    `0%,9.9%{${at(x0, y0)};opacity:0}` +
+    `10%{${at(x0, y0)};opacity:1}` +
+    `13%{${at(x0 + dir * 30, y0 - 50)}}` +
+    `20%,23%{${at(x0 + dir * 90, floor)}}` +
+    `100%{${at(end, floor)};opacity:1}}`
+  // Facing where he walks: drawn at scale 2, mirrored when he heads left.
+  const face = dir > 0 ? 'scale(2)' : 'translate(64 0) scale(-2 2)'
+  return (
+    `<style>${keys}.m-trek{animation:m-trek ${CLAWD_MS / 1000}s linear 1 forwards}` +
+    `.m-step{animation:m-step 0.3s steps(2) infinite}@keyframes m-step{0%{transform:translateY(0)}50%{transform:translateY(-4px)}}</style>` +
+    `<g class="m-trek" style="opacity:0;animation-delay:-${r1(ageMs / 1000)}s"><g class="m-step"><g transform="${face}">${littleClawd()}</g></g></g>`
+  )
+}
 
 function starBlock(
   leftPt: number,
@@ -494,9 +524,9 @@ export function pixelMeadowSvg(fx: MeadowFx = {}, nowMs?: number): string {
     `@keyframes m-walk{from{transform:translateX(180px)}to{transform:translateX(1300px)}}` +
     `.m-hop{animation:m-hop 1.3s ease-in-out infinite}` +
     `@keyframes m-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-38px)}}` +
-    // A clicked block: Clawd rises out, wiggles a moment, and sinks back (3 s, once).
-    `.m-pop{animation:m-pop 3s ease-out 1 forwards}` +
-    `@keyframes m-pop{0%{transform:translateY(30px)}14%,72%{transform:translateY(-34px)}80%{transform:translateY(-40px)}100%{transform:translateY(30px)}}` +
+    // A clicked block: Clawd rises out (the first second), then the walker in clawdTrek takes over from the same spot.
+    `.m-pop{animation:m-pop ${CLAWD_MS / 1000}s ease-out 1 forwards}` +
+    `@keyframes m-pop{0%{transform:translateY(30px);opacity:1}8%,9.9%{transform:translateY(-34px);opacity:1}10%,100%{transform:translateY(-34px);opacity:0}}` +
     `.m-wiggle{animation:m-wiggle 0.4s ease-in-out infinite}` +
     `@keyframes m-wiggle{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}` +
     // A clicked flower ducks into the stump fast and stays down until its beat starts over.
@@ -515,6 +545,8 @@ export function pixelMeadowSvg(fx: MeadowFx = {}, nowMs?: number): string {
     `<rect y="${ground * 8 + 16}" width="${W}" height="${H - ground * 8 - 16}" fill="url(#m-dirt)"/>` +
     `<rect y="${ground * 8 + 16}" width="${W}" height="6" fill="#1f6b2a"/>` +
     flowers +
+    // The clicked block's Clawd, on his way across (in front of the grass and flowers).
+    (fx.clawdBlock !== undefined && MEADOW_BLOCKS[fx.clawdBlock] ? clawdTrek(MEADOW_BLOCKS[fx.clawdBlock]!, ground * 8, clawdAge) : '') +
     stumpWithFlower(MEADOW_STUMP.x, ground * 8, 2, ducking ? age(fx.plantHideAt) : Infinity) +
     `<g transform="translate(0 ${ground * 8 - 64})"><g class="m-walk"><g class="m-hop">${pip()}</g></g></g>` +
     `</svg>`
