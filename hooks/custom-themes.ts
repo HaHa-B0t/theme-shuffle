@@ -724,6 +724,67 @@ function cyclist(jersey: string, frame: string): string {
   )
 }
 
+/**
+ * A beachgoer walking right in swimwear, feet at the origin, about 52 tall, legs swapping poses as they step.
+ * `kind` "two-piece": hair in a bun, a two-piece swimsuit, a towel over one shoulder. "shorts": board shorts and a
+ * surfboard carried under the arm.
+ */
+function beachgoer(kind: 'two-piece' | 'shorts', swim: string, skin: string): string {
+  const legs =
+    `<g class="n-step-a"><path d="M-2 -22L-7 0M2 -22L6 0" stroke="${skin}" stroke-width="4" stroke-linecap="round"/></g>` +
+    `<g class="n-step-b"><path d="M-1 -22L1 0M1 -22L-1 0" stroke="${skin}" stroke-width="4" stroke-linecap="round"/></g>`
+  if (kind === 'two-piece') {
+    return (
+      legs +
+      `<rect x="-5" y="-40" width="10" height="19" rx="4" fill="${skin}"/>` +
+      `<rect x="-5" y="-36" width="10" height="5" rx="2" fill="${swim}"/>` +
+      `<rect x="-5" y="-25" width="10" height="5" rx="2" fill="${swim}"/>` +
+      `<path d="M-4 -38L-8 -24M4 -38L8 -25" stroke="${skin}" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M3 -40L7 -24" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="-46" r="5.5" fill="${skin}"/>` +
+      `<path d="M-5 -49Q0 -55 5 -49" fill="none" stroke="#3a1d12" stroke-width="3"/><circle cx="-4" cy="-52" r="3" fill="#3a1d12"/>`
+    )
+  }
+  return (
+    legs +
+    `<rect x="-6" y="-42" width="12" height="20" rx="4" fill="${skin}"/>` +
+    `<rect x="-6" y="-25" width="12" height="8" rx="2" fill="${swim}"/>` +
+    `<circle cx="0" cy="-48" r="5.5" fill="${skin}"/>` +
+    `<path d="M-5 -51Q0 -56 5 -51" fill="none" stroke="#2a1608" stroke-width="3"/>` +
+    // The surfboard under his arm, then the arm holding it.
+    `<rect x="-26" y="-36" width="52" height="9" rx="4.5" fill="#f4f1ff"/><rect x="-26" y="-33" width="52" height="2" fill="${swim}"/>` +
+    `<path d="M4 -40L10 -30" stroke="${skin}" stroke-width="3" stroke-linecap="round"/>`
+  )
+}
+
+/** A helicopter flying right: cabin, tail boom, skids, a spinning main rotor, and a blinking red beacon. */
+function helicopter(): string {
+  return (
+    `<path d="M-46 -6L-8 -8L-8 -2L-44 -2Z" fill="#14091f"/>` +
+    `<path d="M-50 -16L-44 -6L-40 -6L-44 -16Z" fill="#14091f"/>` +
+    `<path d="M-12 -14Q-10 -22 6 -22Q26 -22 30 -10Q30 2 12 4L-10 4Q-14 -4 -12 -14Z" fill="#1d1030"/>` +
+    `<path d="M10 -18Q24 -18 27 -9L12 -9Z" fill="#7af0ff" opacity="0.55"/>` +
+    `<path d="M-6 8H24M-2 4V8M18 4V8" stroke="#14091f" stroke-width="2"/>` +
+    `<rect x="6" y="-27" width="3" height="5" fill="#14091f"/>` +
+    `<g transform="translate(7 -27)"><g class="n-rotor"><rect x="-44" y="-1.5" width="88" height="3" fill="#2b1840"/></g></g>` +
+    `<circle class="n-blink" cx="-48" cy="-16" r="2.5" fill="#ff3355"/>` +
+    // The searchlight, a soft cone toward the ground.
+    `<path d="M14 4L-10 120L60 120Z" fill="#fff2b3" opacity="0.08"/>`
+  )
+}
+
+/** A jet airliner flying left, high up: a dark silhouette with blinking wing lights and a faint trail. */
+function airliner(): string {
+  return (
+    `<path d="M60 -1L180 -2" stroke="#f4e8ff" stroke-width="2" opacity="0.18"/>` +
+    `<path d="M-40 0Q-44 -4 -36 -5L40 -5L54 -14L60 -14L56 -4Q60 0 56 2L-36 3Q-44 3 -40 0Z" fill="#1a0e2c"/>` +
+    `<path d="M-2 -3L20 -22L28 -22L18 -3Z M-2 1L18 16L26 16L16 1Z" fill="#1a0e2c"/>` +
+    `<circle class="n-blink" cx="24" cy="-21" r="1.8" fill="#ff3355"/>` +
+    `<circle class="n-blink" style="animation-delay:-0.5s" cx="22" cy="15" r="1.8" fill="#45ff8a"/>` +
+    `<circle class="n-blink" style="animation-delay:-0.25s" cx="56" cy="-14" r="1.8" fill="#ffffff"/>`
+  )
+}
+
 /** A palm tree silhouette, its fronds swaying, rooted at (x, base), `h` tall. */
 function palm(x: number, base: number, h: number, lean: number, delay: number): string {
   const top = base - h
@@ -803,9 +864,18 @@ export function neonCoastSvg(vanBadge?: string): string {
     `.n-step-b{opacity:0;animation:n-step-b 0.7s steps(1) infinite}@keyframes n-step-b{0%{opacity:0}50%{opacity:1}}` +
     `.n-spin{animation:n-spin 0.6s linear infinite}@keyframes n-spin{to{transform:rotate(360deg)}}` +
     `.n-pedal{transform-origin:-4px -20px;animation:n-pedal 0.6s ease-in-out infinite alternate}@keyframes n-pedal{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}` +
+    // Beachgoers stroll the sand; a helicopter crosses low with its rotor spinning, an airliner crosses high.
+    `.n-beach-r{animation:n-beach-r 75s linear infinite}@keyframes n-beach-r{from{transform:translateX(-80px)}to{transform:translateX(1680px)}}` +
+    `.n-beach-l{animation:n-beach-l 82s linear infinite}@keyframes n-beach-l{from{transform:translateX(1680px)}to{transform:translateX(-80px)}}` +
+    `.n-heli{animation:n-heli 34s linear infinite}@keyframes n-heli{from{transform:translate(-160px,0)}50%{transform:translate(800px,-24px)}to{transform:translate(1760px,0)}}` +
+    `.n-rotor{animation:n-rotor 0.18s linear infinite}@keyframes n-rotor{0%,100%{transform:scaleX(1)}50%{transform:scaleX(0.15)}}` +
+    `.n-blink{animation:n-blink 1.1s steps(1) infinite}@keyframes n-blink{0%,60%{opacity:1}61%,100%{opacity:0.1}}` +
+    `.n-jet{animation:n-jet 52s linear infinite}@keyframes n-jet{from{transform:translateX(1800px)}to{transform:translateX(-260px)}}` +
     `</style>` +
     `<rect width="${W}" height="${horizon}" fill="url(#n-sky)"/>` +
     stars +
+    `<g transform="translate(0 120)"><g class="n-jet">${airliner()}</g></g>` +
+    `<g transform="translate(0 230)"><g class="n-heli" style="animation-delay:-9s">${helicopter()}</g></g>` +
     sun +
     towers +
     windows +
@@ -857,13 +927,32 @@ export function neonCoastSvg(vanBadge?: string): string {
       { svg: neonHatch('#b28cff'), len: 152 },
       { svg: cruiserBike('#ff3c8e', '#2a1a44'), len: 112 },
     ]) +
-    // The sea below, with the sun's light on it.
-    `<rect y="${horizon + 150}" width="${W}" height="${H - horizon - 150}" fill="url(#n-sea)"/>` +
-    `<g class="n-wave">${[0, 1, 2, 3, 4].map(i => `<rect x="${660 + i * 14}" y="${horizon + 175 + i * 28}" width="${280 - i * 28}" height="4" fill="#ff8a4c" opacity="${r1(0.6 - i * 0.1)}"/>`).join('')}</g>` +
+    // A strip of beach below the road, then the sea, with the sun's light on it.
+    `<rect y="${horizon + 150}" width="${W}" height="44" fill="#4a2a3e"/>` +
+    `<rect y="${horizon + 150}" width="${W}" height="3" fill="#6b3a52"/>` +
+    `<rect y="${horizon + 194}" width="${W}" height="${H - horizon - 194}" fill="url(#n-sea)"/>` +
+    `<rect y="${horizon + 192}" width="${W}" height="3" fill="#ffd2e6" opacity="0.35" class="n-wave"/>` +
+    `<g class="n-wave">${[0, 1, 2, 3, 4].map(i => `<rect x="${660 + i * 14}" y="${horizon + 212 + i * 24}" width="${280 - i * 28}" height="4" fill="#ff8a4c" opacity="${r1(0.6 - i * 0.1)}"/>`).join('')}</g>` +
     palm(90, horizon + 150, 360, 40, 0) +
     palm(250, horizon + 150, 280, -30, 1.7) +
     palm(1400, horizon + 150, 330, -45, 0.9) +
     palm(1540, horizon + 150, 260, 25, 2.6) +
+    // People strolling along the beach in swimwear, both ways.
+    [
+      { kind: 'two-piece' as const, swim: '#ff4fd8', skin: '#c98a6b', cls: 'n-beach-r', delay: 6 },
+      { kind: 'shorts' as const, swim: '#45e6ff', skin: '#a86a4c', cls: 'n-beach-l', delay: 20 },
+      { kind: 'two-piece' as const, swim: '#ffd27a', skin: '#8a5a44', cls: 'n-beach-l', delay: 55 },
+      { kind: 'shorts' as const, swim: '#ff7a3d', skin: '#d6a07e', cls: 'n-beach-r', delay: 44 },
+    ]
+      .map(
+        b =>
+          `<g transform="translate(0 ${horizon + 184})"><g class="${b.cls}" style="animation-delay:-${b.delay}s">` +
+          (b.cls === 'n-beach-l'
+            ? `<g transform="scale(-1 1)">${beachgoer(b.kind, b.swim, b.skin)}</g>`
+            : beachgoer(b.kind, b.swim, b.skin)) +
+          `</g></g>`,
+      )
+      .join('') +
     `</svg>`
   )
 }
