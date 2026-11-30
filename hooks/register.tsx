@@ -4,7 +4,16 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { ambientFor } from './ambient'
 import { checkClipsOncePerUpdate, engineIo } from './clip-check'
-import { CUSTOM_THEMES, MEADOW_BLOCKS, MEADOW_BLOCK_SIZE, MEADOW_STUMP, PEEK_S, pixelMeadowSvg } from './custom-themes'
+import {
+  CUSTOM_THEMES,
+  MEADOW_BLOCKS,
+  MEADOW_BLOCK_SIZE,
+  MEADOW_STUMP,
+  PEEK_S,
+  cleanBadge,
+  neonCoastSvg,
+  pixelMeadowSvg,
+} from './custom-themes'
 import type { ShuffleTheme } from './custom-themes'
 import { overShader, withGlow } from './interactive'
 import type { Glow } from './interactive'
@@ -27,14 +36,15 @@ type Pool = 'all' | 'light' | 'dark'
 /**
  * on: the mod drives the backdrop. hold: it keeps the current theme everywhere instead of switching.
  * mouse: the themed cursor shape and the glow that follows the mouse over the backdrop (`/theme-shuffle cursor off`).
+ * vanLogo: badge text for Neon Coast's dark van (`/theme-shuffle van <text>`), kept on this computer, never in the code.
  */
-type Settings = { on: boolean; hold: boolean; minutes: number; pool: Pool; mouse: boolean }
+type Settings = { on: boolean; hold: boolean; minutes: number; pool: Pool; mouse: boolean; vanLogo: string }
 /** The theme every session shows, and when it was picked. One record for every session and project. */
 type Current = { id: string; at: number }
 
 const SETTINGS = 'settings'
 const CURRENT = 'current'
-const DEFAULTS: Settings = { on: true, hold: false, minutes: 5, pool: 'all', mouse: true }
+const DEFAULTS: Settings = { on: true, hold: false, minutes: 5, pool: 'all', mouse: true, vanLogo: '' }
 
 /**
  * The standard cursor shape a theme uses over the bare backdrop. Only standard shapes are possible: the app refuses
@@ -85,7 +95,9 @@ const meadow = atom({ plugin: 'theme-shuffle', key: 'meadow' } as const, {}, { s
 /** Copies the shared mouse setting into this session's atom when it differs, which redraws the backdrop. */
 async function syncFx($: EngineInterface, settings: Settings): Promise<void> {
   const was: FxState = await read($, fx)
-  if (was.mouse !== settings.mouse) await update($, fx, (): FxState => ({ mouse: settings.mouse }))
+  if (was.mouse !== settings.mouse || (was.vanLogo ?? '') !== settings.vanLogo) {
+    await update($, fx, (): FxState => ({ mouse: settings.mouse, vanLogo: settings.vanLogo }))
+  }
 }
 
 /**
@@ -262,7 +274,7 @@ const MOTION_TIP =
   'Backdrops not moving? On Windows, turn on Settings > Accessibility > Visual effects > Animation effects (macOS: turn off Reduce motion), then restart Claude.'
 
 const HELP =
-  `/${COMMAND} list (pick on a card) | now | hold | on | off | <minutes> | light | dark | all | cursor on|off | <theme name>. ` +
+  `/${COMMAND} list (pick on a card) | now | hold | on | off | <minutes> | light | dark | all | cursor on|off | van <text> | <theme name>. ` +
   'Applies to every session and project. Running /custom-theme turns shuffle off so your pick works. ' +
   MOTION_TIP
 
@@ -340,6 +352,15 @@ async function preview($: EngineInterface, theme: Theme): Promise<void> {
 async function putCardAway($: EngineInterface): Promise<void> {
   await update($, card, (was: CardState): CardState => ({ inBand: false, away: true, row: was.row }))
   await $.ui.close({ id: CARD }).catch(() => undefined)
+  // The app holds a theme's ambience while a panel has the window; with the panel gone, set the shared theme again
+  // a moment later so its sound starts here (before, it only started on a session switch).
+  $.clock.after(400, () =>
+    quietly($, async () => {
+      if (previewEnding !== undefined || !(await loadSettings($)).on) return
+      shown = undefined
+      await sync($)
+    }),
+  )
 }
 
 /** A pick on the card: the theme shown everywhere, and the card put away, as a menu closes on a choice. */
@@ -623,7 +644,9 @@ export const register: Register = on => {
     const drawn =
       theme.id === 'pixel-meadow'
         ? pixelMeadowSvg(await read($, meadow), await $.clock.now())
-        : theme.live === undefined
+        : theme.id === 'neon-coast'
+          ? neonCoastSvg(((await read($, fx)) as FxState).vanLogo)
+          : theme.live === undefined
           ? sceneOf(theme)
           : theme.live(await read($, usage), await $.clock.now())
     // Mouse effects (unless /theme-shuffle cursor off): the theme's cursor shape over the bare backdrop, and a soft
@@ -668,7 +691,7 @@ export const register: Register = on => {
     if (word === 'list' || word === 'pick') {
       // The card opens as a panel beside the chat; where no panel can be drawn, it goes in the band above the prompt.
       await update($, card, (): CardState => ({ inBand: false, away: false }))
-      const opened = await $.ui.open({ id: CARD, title: 'Theme shuffle', focus: true }).catch(error => ({
+      const opened = await $.ui.open({ id: CARD, title: 'Theme shuffle' }).catch(error => ({
         isPlaced: false as const,
         reason: String(error),
       }))
@@ -682,6 +705,24 @@ export const register: Register = on => {
     if (named !== undefined) {
       const after = await showEverywhere($, named, false)
       return { text: describe(after, named, after.minutes * 60_000) }
+    }
+
+    // The badge on Neon Coast's dark van: set on this computer only, so no name ships in the mod's code.
+    const vanWords = /^van(?:-logo)?(?:\s+(.*))?$/.exec(word)
+    if (vanWords !== null) {
+      const raw = (vanWords[1] ?? '').trim()
+      const clear = raw === '' || raw === 'off' || raw === 'none'
+      const text = clear ? '' : cleanBadge(raw)
+      if (!clear && text === '') return { text: 'A van badge takes letters, digits and spaces (up to 10).' }
+      const next = { ...settings, vanLogo: text }
+      await saveSettings($, next)
+      await syncFx($, next)
+      return {
+        text:
+          text === ''
+            ? "Neon Coast's van is plain white again."
+            : `Neon Coast's dark van now carries a "${text}" badge in every session on this computer.`,
+      }
     }
 
     // Mouse effects only: the themed cursor shape and the glow. Leaves the shuffle itself alone.

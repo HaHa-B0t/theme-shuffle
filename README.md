@@ -29,6 +29,7 @@ Every theme has a soft ambient sound to match it: surf for the lagoons, a still 
 - `/theme-shuffle aurora`: jump to one theme by name; the shuffle carries on from there. The start of a name works when only one theme matches (`aur`); otherwise it suggests the closest few.
 - `/theme-shuffle off` / `on`: stop or start. Off keeps the current backdrop.
 - `/theme-shuffle cursor off` / `cursor on`: turn only the mouse glow and cursor shapes off or on.
+- `/theme-shuffle van ACME`: put a badge with your own text (up to 10 letters or digits) on Neon Coast's van, which turns dark with a red stripe. The text is kept on your computer, not in the mod. `van off` goes back to the plain white van.
 
 ## Backdrops not moving?
 

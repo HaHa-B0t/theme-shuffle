@@ -575,6 +575,32 @@ const wheelAt = (cx: number, r = 15) =>
   `<circle cx="${cx}" cy="${19 - r}" r="${r}" fill="#0b0d18"/><circle cx="${cx}" cy="${19 - r}" r="${r * 0.4}" fill="#8a93b8"/>`
 const beam = (x: number, y: number) => `<path d="M${x} ${y - 4}L${x + 66} ${y - 10}L${x + 60} ${y + 10}L${x} ${y + 6}Z" fill="#fff2b3" opacity="0.33"/>`
 
+/**
+ * Text for the badge on Neon Coast's dark van: capital letters, digits and spaces only, at most 10, so it is always
+ * safe inside the drawing. Empty means the plain white van.
+ */
+export function cleanBadge(text: string | undefined): string {
+  return (text ?? '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10)
+}
+
+/** A dark van with a red lower stripe and a rounded white-outlined badge on its side, holding `badge`. */
+function badgeVan(badge: string): string {
+  const fit = Math.min(96, badge.length * 13)
+  return (
+    beam(206, -14) +
+    `<path d="M0 4L0 -62L136 -64L172 -38L204 -30L206 4Z" fill="#16161d"/>` +
+    `<path d="M140 -58L168 -36L140 -36Z" fill="#2c3150"/>` +
+    `<rect x="0" y="-8" width="206" height="6" fill="#c0262c"/>` +
+    `<g transform="translate(72 -34)">` +
+    `<path d="M-56 -12Q-56 -19 -48 -19Q0 -24 48 -19Q56 -19 56 -12L56 12Q56 19 48 19Q0 24 -48 19Q-56 19 -56 12Z" fill="none" stroke="#ffffff" stroke-width="3.5"/>` +
+    `<text x="0" y="7" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="19" fill="#ffffff" textLength="${fit}" lengthAdjust="spacingAndGlyphs">${badge}</text>` +
+    `</g>` +
+    `<rect x="198" y="-22" width="8" height="6" fill="#fff6c9"/><rect x="0" y="-50" width="5" height="12" fill="#ff3355"/>` +
+    wheelAt(40) +
+    wheelAt(166)
+  )
+}
+
 /** A boxy delivery van: tall body, short sloped nose, side window strip. */
 function neonVan(body: string, stripe: string): string {
   return (
@@ -719,7 +745,8 @@ function palm(x: number, base: number, h: number, lean: number, delay: number): 
  * Neon Coast: an original late-night city by the sea. A striped synthwave sun sets behind a skyline with flickering
  * windows and one neon sign, palms sway along a coastal highway, and sports cars cruise past with their lights on.
  */
-export function neonCoastSvg(): string {
+export function neonCoastSvg(vanBadge?: string): string {
+  const badge = cleanBadge(vanBadge)
   const horizon = 640
   const rnd = seeded(23)
   let stars = ''
@@ -819,7 +846,8 @@ export function neonCoastSvg(): string {
     lane(road + 8, 1, 15, [
       { svg: neonCar('#ff2e88', '#7af0ff'), len: 200 },
       { svg: sportBike('#45e6ff', '#ff4fd8'), len: 100 },
-      { svg: neonVan('#e8e4f2', '#ff4fd8'), len: 206 },
+      // The van carries a badge when one is set on this computer (/theme-shuffle van <text>); else it's plain white.
+      { svg: badge === '' ? neonVan('#e8e4f2', '#ff4fd8') : badgeVan(badge), len: 206 },
       { svg: cruiserBike('#ffb347', '#3a2a5a'), len: 112 },
     ]) +
     lane(road + 62, -1, 18, [
@@ -864,6 +892,6 @@ export const CUSTOM_THEMES: readonly ShuffleTheme[] = [
     blurb: 'A late-night city by the sea: a striped sunset, a flickering skyline, people strolling and cycling, and mixed traffic cruising the coast road.',
     window: 'dark',
     glass: { blur: 16, tint: '#1a0b2e', opacity: 0.55 },
-    scene: neonCoastSvg,
+    scene: () => neonCoastSvg(),
   },
 ]

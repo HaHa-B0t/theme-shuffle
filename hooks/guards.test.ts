@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { ambientFor } from './ambient'
-import { CUSTOM_THEMES, pixelMeadowSvg, snowdriftSvg } from './custom-themes'
+import { CUSTOM_THEMES, cleanBadge, neonCoastSvg, pixelMeadowSvg, snowdriftSvg } from './custom-themes'
 import { THEMES, sceneFault, sceneOf } from './themes'
 
 // The app refuses an Svg source over this many characters.
@@ -74,4 +74,11 @@ test('Pixel Meadow: a clicked star block pops Clawd out and he walks off (10 s),
   // With the clock, the loops resume at their phase on a redraw.
   expect(pixelMeadowSvg({}, 30_000)).toContain('.m-walk{animation-delay:-30.0s}')
   expect(pixelMeadowSvg({ clawdAt: 0, clawdBlock: 0 }, 1).length).toBeLessThanOrEqual(131_072)
+})
+
+test('Neon Coast: the van badge comes from a local setting, cleaned to safe text', () => {
+  expect(cleanBadge(' acme <b>& co ')).toBe('ACME B CO')
+  expect(cleanBadge('a very long badge name')).toBe('A VERY LON')
+  expect(neonCoastSvg('Acme')).toContain('>ACME<')
+  expect(neonCoastSvg()).not.toContain('textLength')
 })

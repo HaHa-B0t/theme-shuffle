@@ -17,8 +17,11 @@ export type CardState = { inBand?: boolean; away?: boolean; row?: string; previe
  */
 export type LastTheme = { set?: object }
 
-/** This session's copy of the shared mouse setting: the cursor shape and the glow over the backdrop. */
-export type FxState = { mouse?: boolean }
+/**
+ * This session's copy of the shared drawing settings: `mouse`, the cursor shape and glow over the backdrop;
+ * `vanLogo`, the badge text on Neon Coast's dark van (set on this computer only).
+ */
+export type FxState = { mouse?: boolean; vanLogo?: string }
 
 /**
  * Pixel Meadow's clicks, in clock ms. `clawdAt`/`clawdBlock`: a little Clawd popped out of that star block (0-3).
