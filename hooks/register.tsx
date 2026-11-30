@@ -93,10 +93,21 @@ const fx = atom({ plugin: 'theme-shuffle', key: 'fx' } as const, {}, { shape: 'f
 const meadow = atom({ plugin: 'theme-shuffle', key: 'meadow' } as const, {}, { shape: 'meadow-1' })
 
 /** Copies the shared mouse setting into this session's atom when it differs, which redraws the backdrop. */
+// A default van badge from `badge.txt` beside the plugin's manifest, if the copy has one. The org-library copy ships
+// it; the public GitHub copy never does, so no name lives in the mod's code. Read at session start.
+let fileBadge = ''
+
+/** The van badge to draw: "-" means the person turned it off; else their own text, else the shipped default. */
+function badgeFor(settings: Settings): string {
+  if (settings.vanLogo === '-') return ''
+  return settings.vanLogo !== '' ? settings.vanLogo : fileBadge
+}
+
 async function syncFx($: EngineInterface, settings: Settings): Promise<void> {
   const was: FxState = await read($, fx)
-  if (was.mouse !== settings.mouse || (was.vanLogo ?? '') !== settings.vanLogo) {
-    await update($, fx, (): FxState => ({ mouse: settings.mouse, vanLogo: settings.vanLogo }))
+  const vanLogo = badgeFor(settings)
+  if (was.mouse !== settings.mouse || (was.vanLogo ?? '') !== vanLogo) {
+    await update($, fx, (): FxState => ({ mouse: settings.mouse, vanLogo }))
   }
 }
 
@@ -533,6 +544,11 @@ export const register: Register = on => {
     })
     quietly($, () => sync($))
     quietly($, () => refreshUsage($))
+    // The shipped van badge, if this copy has one; then redraw with it.
+    quietly($, async () => {
+      fileBadge = cleanBadge(await $.fs.read(`${$.plugin.root}/badge.txt`).catch(() => ''))
+      await syncFx($, await loadSettings($))
+    })
     // Once ever: how to get the backdrops moving if the system asks apps for less motion.
     quietly($, async () => {
       if ((await $.store.get('motion-tip')) === true) return
@@ -710,18 +726,20 @@ export const register: Register = on => {
     // The badge on Neon Coast's dark van: set on this computer only, so no name ships in the mod's code.
     const vanWords = /^van(?:-logo)?(?:\s+(.*))?$/.exec(word)
     if (vanWords !== null) {
+      // "van off": plain white van. Bare "van": back to the default (the shipped badge, if any). "van X": badge X.
       const raw = (vanWords[1] ?? '').trim()
-      const clear = raw === '' || raw === 'off' || raw === 'none'
-      const text = clear ? '' : cleanBadge(raw)
-      if (!clear && text === '') return { text: 'A van badge takes letters, digits and spaces (up to 10).' }
-      const next = { ...settings, vanLogo: text }
+      const off = raw === 'off' || raw === 'none'
+      const text = off || raw === '' ? '' : cleanBadge(raw)
+      if (!off && raw !== '' && text === '') return { text: 'A van badge takes letters, digits and spaces (up to 10).' }
+      const next = { ...settings, vanLogo: off ? '-' : text }
       await saveSettings($, next)
       await syncFx($, next)
+      const badge = badgeFor(next)
       return {
         text:
-          text === ''
-            ? "Neon Coast's van is plain white again."
-            : `Neon Coast's dark van now carries a "${text}" badge in every session on this computer.`,
+          badge === ''
+            ? "Neon Coast's van is plain white."
+            : `Neon Coast's dark van carries a "${badge}" badge in every session on this computer.`,
       }
     }
 
