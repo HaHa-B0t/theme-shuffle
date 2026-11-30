@@ -257,9 +257,14 @@ function quietly($: EngineInterface, step: () => Promise<void>): void {
   })
 }
 
+/** Shown in the help and once as a toast: backdrops stand still while Windows asks apps for less motion. */
+const MOTION_TIP =
+  'Backdrops not moving? On Windows, turn on Settings > Accessibility > Visual effects > Animation effects (macOS: turn off Reduce motion), then restart Claude.'
+
 const HELP =
   `/${COMMAND} list (pick on a card) | now | hold | on | off | <minutes> | light | dark | all | cursor on|off | <theme name>. ` +
-  'Applies to every session and project. Running /custom-theme turns shuffle off so your pick works.'
+  'Applies to every session and project. Running /custom-theme turns shuffle off so your pick works. ' +
+  MOTION_TIP
 
 /** The status in a line. `nextInMs`: time until the next switch, said only where it is known to be right. */
 function describe(s: Settings, current: Theme | undefined, nextInMs?: number): string {
@@ -495,11 +500,11 @@ export const register: Register = on => {
     // Never clear or set the theme here: a clear at a reload wipes whatever theme stands.
     previewEnding?.cancel()
     previewEnding = undefined
-    quietly($, () =>
-      update($, card, (was: CardState): CardState =>
+    quietly($, async () => {
+      await update($, card, (was: CardState): CardState =>
         was.preview === undefined && was.left === undefined ? was : { ...was, preview: undefined, left: undefined },
-      ),
-    )
+      )
+    })
     ticker?.cancel()
     ticker = $.clock.every(TICK_MS, () => {
       quietly($, () => sync($))
@@ -507,6 +512,12 @@ export const register: Register = on => {
     })
     quietly($, () => sync($))
     quietly($, () => refreshUsage($))
+    // Once ever: how to get the backdrops moving if the system asks apps for less motion.
+    quietly($, async () => {
+      if ((await $.store.get('motion-tip')) === true) return
+      await $.store.set('motion-tip', true)
+      void $.ui.toast(`theme-shuffle: ${MOTION_TIP}`)
+    })
     // Once per Claude Code update: can sound files play yet? (Silent; tells you once when they can.)
     quietly($, () => checkClipsOncePerUpdate(engineIo($)))
     return next(e)
@@ -522,14 +533,17 @@ export const register: Register = on => {
   // While the mod drives the backdrop, theme-examples' own sets and clears are held, so the two never fight.
   on('theme.set', async ($, e, next) => {
     if (next.origin.plugin === PICKER && (await isOnForSure($))) {
-      return { isDrawn: false, reason: `theme-shuffle is on. Run /${COMMAND} off to pick your own theme.` }
+      return { value: { isDrawn: false, reason: `theme-shuffle is on. Run /${COMMAND} off to pick your own theme.` } }
     }
     const result = await next(e)
+    // The hook's result wraps the set's own: drawn, or standing for a window yet to attach (a requestId).
+    const set = 'value' in result ? result.value : undefined
+    const stands = set !== undefined && (set.isDrawn || set.requestId !== undefined)
     // Another plugin's theme now stands in this session: forget what this mod showed, so while shuffle is on the
     // next tick puts the shared theme back instead of believing it is still up.
-    if (result.isDrawn && next.origin.plugin !== PLUGIN) shown = undefined
+    if (stands && next.origin.plugin !== PLUGIN) shown = undefined
     // Remembered so a preview can go back to it; a preview's own set is not.
-    if (result.isDrawn && previewEnding === undefined) {
+    if (stands && previewEnding === undefined) {
       await update($, last, (): LastTheme => ({ set: e })).catch(() => undefined)
     }
     return result
@@ -537,7 +551,7 @@ export const register: Register = on => {
 
   on('theme.clear', async ($, e, next) => {
     if (next.origin.plugin === PICKER && (await isOnForSure($))) {
-      return { isDrawn: false, reason: `theme-shuffle is on. Run /${COMMAND} off to clear it.` }
+      return { value: { isDrawn: false, reason: `theme-shuffle is on. Run /${COMMAND} off to clear it.` } }
     }
     const result = await next(e)
     shown = undefined
@@ -579,7 +593,7 @@ export const register: Register = on => {
     if (near !== undefined) {
       await update($, meadow, (was: MeadowFx): MeadowFx => ({ ...was, clawdAt: now, clawdBlock: near.i }))
       // The same theme set again with a marked id: Clawd pet watches theme sets and reacts to "-clawd".
-      quietly($, () => show($, theme, 'clawd'))
+      quietly($, () => show($, theme, `clawd-${near.i}`))
       return result
     }
     const onStump = vx >= MEADOW_STUMP.x - pad && vx <= MEADOW_STUMP.x + MEADOW_STUMP.w + pad && vy >= 430 && vy <= 830
@@ -590,7 +604,11 @@ export const register: Register = on => {
         const until = now + (PEEK_S - beat) * 1000
         await update($, meadow, (was: MeadowFx): MeadowFx => ({ ...was, plantHideAt: now, plantHideUntil: until }))
         // Redraw when its beat starts over, so it goes back to peeking on its own.
-        $.clock.after(until - now + 50, () => quietly($, () => update($, meadow, (was: MeadowFx): MeadowFx => ({ ...was }))))
+        $.clock.after(until - now + 50, () =>
+          quietly($, async () => {
+            await update($, meadow, (was: MeadowFx): MeadowFx => ({ ...was }))
+          }),
+        )
       }
     }
     return result
