@@ -569,6 +569,135 @@ function neonCar(body: string, trim: string): string {
   )
 }
 
+// Other traffic, all side on and facing right, wheels on the same ground line as the sports car (wheel centres at y 4
+// for cars, the lower edge at about y 19), each with a headlight beam ahead and a taillight behind.
+const wheelAt = (cx: number, r = 15) =>
+  `<circle cx="${cx}" cy="${19 - r}" r="${r}" fill="#0b0d18"/><circle cx="${cx}" cy="${19 - r}" r="${r * 0.4}" fill="#8a93b8"/>`
+const beam = (x: number, y: number) => `<path d="M${x} ${y - 4}L${x + 66} ${y - 10}L${x + 60} ${y + 10}L${x} ${y + 6}Z" fill="#fff2b3" opacity="0.33"/>`
+
+/** A boxy delivery van: tall body, short sloped nose, side window strip. */
+function neonVan(body: string, stripe: string): string {
+  return (
+    beam(206, -14) +
+    `<path d="M0 4L0 -62L136 -64L172 -38L204 -30L206 4Z" fill="${body}"/>` +
+    `<path d="M140 -58L168 -36L140 -36Z" fill="#1b2140"/>` +
+    `<rect x="10" y="-30" width="124" height="6" fill="${stripe}"/>` +
+    `<rect x="198" y="-22" width="8" height="6" fill="#fff6c9"/><rect x="0" y="-50" width="5" height="12" fill="#ff3355"/>` +
+    wheelAt(40) +
+    wheelAt(166)
+  )
+}
+
+/** A pickup truck: cab in the middle, open bed at the back, a tall square nose. */
+function neonPickup(body: string, trim: string): string {
+  return (
+    beam(208, -16) +
+    `<path d="M0 4L0 -30L92 -30L98 -56L146 -56L164 -32L206 -28L208 4Z" fill="${body}"/>` +
+    `<path d="M104 -52L142 -52L156 -32L100 -32Z" fill="#1b2140"/>` +
+    `<path d="M6 -26L88 -26" stroke="${trim}" stroke-width="3"/>` +
+    `<rect x="200" y="-24" width="8" height="6" fill="#fff6c9"/><rect x="0" y="-28" width="5" height="9" fill="#ff3355"/>` +
+    wheelAt(42, 16) +
+    wheelAt(168, 16)
+  )
+}
+
+/** A small rounded hatchback. */
+function neonHatch(body: string): string {
+  return (
+    beam(150, -12) +
+    `<path d="M0 4L0 -30L20 -50L84 -52L112 -30L148 -24L152 4Z" fill="${body}"/>` +
+    `<path d="M26 -46L80 -47L100 -30L22 -30Z" fill="#1b2140"/>` +
+    `<path d="M58 -47L58 -30" stroke="${body}" stroke-width="4"/>` +
+    `<rect x="144" y="-18" width="8" height="5" fill="#fff6c9"/><rect x="0" y="-26" width="5" height="8" fill="#ff3355"/>` +
+    wheelAt(32, 13) +
+    wheelAt(120, 13)
+  )
+}
+
+/** A sport motorcycle: low fairing, the rider tucked forward. */
+function sportBike(body: string, rider: string): string {
+  return (
+    beam(96, -22) +
+    wheelAt(14, 13) +
+    wheelAt(84, 13) +
+    `<path d="M14 6L36 -14L62 -16L90 -26L98 -18L84 6Z" fill="${body}"/>` +
+    `<path d="M10 -16L40 -22L56 -18L28 -10Z" fill="${body}"/>` +
+    `<path d="M34 -20L62 -40L78 -34" stroke="${rider}" stroke-width="10" fill="none" stroke-linecap="round"/>` +
+    `<circle cx="80" cy="-40" r="9" fill="#111522"/><path d="M76 -44L88 -42" stroke="#7af0ff" stroke-width="3"/>` +
+    `<path d="M40 -16L58 -2" stroke="#1a1030" stroke-width="6" stroke-linecap="round"/>` +
+    `<rect x="94" y="-24" width="6" height="5" fill="#fff6c9"/><rect x="6" y="-18" width="5" height="5" fill="#ff3355"/>`
+  )
+}
+
+/** A cruiser motorcycle: long and low, wide handlebars, the rider sitting upright. */
+function cruiserBike(body: string, rider: string): string {
+  return (
+    beam(110, -26) +
+    wheelAt(16, 14) +
+    wheelAt(104, 14) +
+    `<path d="M16 4L40 -8L80 -10L100 -4L104 4Z" fill="#2a2440"/>` +
+    `<path d="M36 -10Q60 -26 86 -16L80 -8L40 -6Z" fill="${body}"/>` +
+    `<path d="M86 -16L100 -40L110 -42" stroke="#c9c2e8" stroke-width="3" fill="none"/>` +
+    `<path d="M44 -16L46 -50" stroke="${rider}" stroke-width="11" stroke-linecap="round"/>` +
+    `<circle cx="48" cy="-60" r="9" fill="#111522"/>` +
+    `<path d="M48 -42L96 -40" stroke="${rider}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M46 -12L70 -4" stroke="#1a1030" stroke-width="6" stroke-linecap="round"/>` +
+    `<rect x="106" y="-28" width="6" height="6" fill="#fff6c9"/><rect x="8" y="-14" width="5" height="5" fill="#ff3355"/>`
+  )
+}
+
+/**
+ * One lane of traffic: each vehicle drives the same speed so none passes through another, spaced evenly over the loop.
+ * `dir` 1 drives right; -1 drives left, each vehicle mirrored inside its moving group so it faces the way it goes.
+ */
+function lane(y: number, dir: 1 | -1, seconds: number, vehicles: readonly { svg: string; len: number }[]): string {
+  const from = dir > 0 ? -320 : W + 320
+  const to = dir > 0 ? W + 320 : -320
+  const name = dir > 0 ? 'n-drive-r' : 'n-drive-l'
+  return (
+    `<style>@keyframes ${name}{from{transform:translateX(${from}px)}to{transform:translateX(${to}px)}}</style>` +
+    vehicles
+      .map((v, i) => {
+        const delay = r1((seconds / vehicles.length) * i)
+        const face = dir > 0 ? v.svg : `<g transform="translate(${v.len} 0) scale(-1 1)">${v.svg}</g>`
+        return `<g transform="translate(0 ${y})"><g style="animation:${name} ${seconds}s linear infinite;animation-delay:-${delay}s">${face}</g></g>`
+      })
+      .join('')
+  )
+}
+
+/**
+ * A person walking right, feet at the origin, about 46 tall: head, torso, swinging arms and legs (two poses that
+ * alternate). `shirt` colours the torso so the crowd varies.
+ */
+function walker(shirt: string): string {
+  const skin = '#3a2440'
+  return (
+    `<circle cx="0" cy="-40" r="5" fill="${skin}"/>` +
+    `<rect x="-5" y="-34" width="10" height="17" rx="3" fill="${shirt}"/>` +
+    `<g class="n-step-a"><path d="M-2 -18L-7 0M2 -18L6 0" stroke="#1a1030" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M-4 -31L-8 -20M4 -31L8 -21" stroke="${skin}" stroke-width="3" stroke-linecap="round"/></g>` +
+    `<g class="n-step-b"><path d="M-1 -18L1 0M1 -18L-1 0" stroke="#1a1030" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M-4 -31L-4 -19M4 -31L4 -19" stroke="${skin}" stroke-width="3" stroke-linecap="round"/></g>`
+  )
+}
+
+/** Someone riding a bike to the right, wheels on the ground at the origin: two spinning wheels, frame, rider. */
+function cyclist(jersey: string, frame: string): string {
+  const wheel = (cx: number) =>
+    `<g transform="translate(${cx} -11)"><circle r="11" fill="none" stroke="#c9c2e8" stroke-width="2.5"/>` +
+    `<g class="n-spin"><path d="M-10 0H10M0 -10V10" stroke="#8a83a8" stroke-width="1.2"/></g></g>`
+  return (
+    wheel(-16) +
+    wheel(18) +
+    `<path d="M-16 -11L-2 -11L10 -26L-6 -26Z M10 -26L18 -11 M-6 -26L-8 -30 M10 -26L9 -32" stroke="${frame}" stroke-width="2.5" fill="none" stroke-linejoin="round"/>` +
+    `<path d="M-6 -30L4 -46" stroke="${jersey}" stroke-width="8" stroke-linecap="round"/>` +
+    `<circle cx="6" cy="-51" r="5" fill="#3a2440"/>` +
+    `<path d="M2 -43L10 -32" stroke="#3a2440" stroke-width="3" stroke-linecap="round"/>` +
+    `<g class="n-pedal"><path d="M-6 -28L-2 -11" stroke="#1a1030" stroke-width="4" stroke-linecap="round"/></g>`
+  )
+}
+
 /** A palm tree silhouette, its fronds swaying, rooted at (x, base), `h` tall. */
 function palm(x: number, base: number, h: number, lean: number, delay: number): string {
   const top = base - h
@@ -637,9 +766,16 @@ export function neonCoastSvg(): string {
     `.n-buzz{animation:n-buzz 7s steps(1) infinite}@keyframes n-buzz{0%,91%,95%,100%{opacity:1}92%,94%{opacity:.35}}` +
     `.n-sway{animation:n-sway 6s ease-in-out infinite alternate}@keyframes n-sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}` +
     `.n-lane{animation:n-lane 1.2s linear infinite}@keyframes n-lane{from{transform:translateX(0)}to{transform:translateX(-120px)}}` +
-    `.n-car-a{animation:n-car-a 9s linear infinite}@keyframes n-car-a{from{transform:translateX(-320px)}to{transform:translateX(1900px)}}` +
-    `.n-car-b{animation:n-car-b 13s linear infinite}@keyframes n-car-b{from{transform:translateX(1900px)}to{transform:translateX(-320px)}}` +
     `.n-wave{animation:n-wave 5s ease-in-out infinite alternate}@keyframes n-wave{from{transform:translateX(-20px)}to{transform:translateX(20px)}}` +
+    // Walkers take about a minute to cross; cyclists about 18 s. Legs swap poses, wheels and pedals turn.
+    `.n-walk-r{animation:n-walk-r 60s linear infinite}@keyframes n-walk-r{from{transform:translateX(-60px)}to{transform:translateX(1660px)}}` +
+    `.n-walk-l{animation:n-walk-l 66s linear infinite}@keyframes n-walk-l{from{transform:translateX(1660px)}to{transform:translateX(-60px)}}` +
+    `.n-bike-r{animation:n-bike-r 18s linear infinite}@keyframes n-bike-r{from{transform:translateX(-80px)}to{transform:translateX(1680px)}}` +
+    `.n-bike-l{animation:n-bike-l 21s linear infinite}@keyframes n-bike-l{from{transform:translateX(1680px)}to{transform:translateX(-80px)}}` +
+    `.n-step-a{animation:n-step-a 0.7s steps(1) infinite}@keyframes n-step-a{0%{opacity:1}50%{opacity:0}}` +
+    `.n-step-b{opacity:0;animation:n-step-b 0.7s steps(1) infinite}@keyframes n-step-b{0%{opacity:0}50%{opacity:1}}` +
+    `.n-spin{animation:n-spin 0.6s linear infinite}@keyframes n-spin{to{transform:rotate(360deg)}}` +
+    `.n-pedal{transform-origin:-4px -20px;animation:n-pedal 0.6s ease-in-out infinite alternate}@keyframes n-pedal{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}` +
     `</style>` +
     `<rect width="${W}" height="${horizon}" fill="url(#n-sky)"/>` +
     stars +
@@ -647,15 +783,52 @@ export function neonCoastSvg(): string {
     towers +
     windows +
     sign +
-    // Seawall and the highway.
-    `<rect y="${horizon}" width="${W}" height="40" fill="#160a2a"/>` +
+    // The sidewalk in front of the towers, with people strolling both ways and cyclists passing, then the highway.
+    `<rect y="${horizon}" width="${W}" height="40" fill="#2a1a44"/>` +
+    `<rect y="${horizon + 36}" width="${W}" height="4" fill="#45e6ff" opacity="0.35"/>` +
+    [
+      { shirt: '#ff8ae6', cls: 'n-walk-r', delay: 0 },
+      { shirt: '#7af0ff', cls: 'n-walk-r', delay: 23 },
+      { shirt: '#ffd27a', cls: 'n-walk-l', delay: 9 },
+      { shirt: '#b28cff', cls: 'n-walk-l', delay: 34 },
+      { shirt: '#ff6b6b', cls: 'n-walk-r', delay: 47 },
+    ]
+      .map(
+        p =>
+          `<g transform="translate(0 ${horizon + 34})"><g class="${p.cls}" style="animation-delay:-${p.delay}s">` +
+          (p.cls === 'n-walk-l' ? `<g transform="scale(-1 1)">${walker(p.shirt)}</g>` : walker(p.shirt)) +
+          `</g></g>`,
+      )
+      .join('') +
+    [
+      { jersey: '#ffe46b', frame: '#ff2e88', cls: 'n-bike-r', delay: 0 },
+      { jersey: '#45e6ff', frame: '#ffd27a', cls: 'n-bike-l', delay: 11 },
+    ]
+      .map(
+        b =>
+          `<g transform="translate(0 ${horizon + 36})"><g class="${b.cls}" style="animation-delay:-${b.delay}s">` +
+          (b.cls === 'n-bike-l' ? `<g transform="scale(-1 1)">${cyclist(b.jersey, b.frame)}</g>` : cyclist(b.jersey, b.frame)) +
+          `</g></g>`,
+      )
+      .join('') +
     `<rect y="${horizon + 40}" width="${W}" height="110" fill="#1d1b2e"/>` +
     `<rect y="${horizon + 40}" width="${W}" height="4" fill="#ff4fd8" opacity="0.7"/>` +
     `<rect y="${horizon + 146}" width="${W}" height="4" fill="#45e6ff" opacity="0.7"/>` +
     `<g class="n-lane">${Array.from({ length: 16 }, (_, i) => `<rect x="${i * 120}" y="${road + 22}" width="60" height="5" fill="#ffd27a" opacity="0.8"/>`).join('')}</g>` +
-    `<g transform="translate(0 ${road + 8})"><g class="n-car-a">${neonCar('#ff2e88', '#7af0ff')}</g></g>` +
-    // The other lane drives the other way: the car mirrored inside its moving group.
-    `<g transform="translate(0 ${road + 62})"><g class="n-car-b"><g transform="translate(200 0) scale(-1 1)">${neonCar('#2ec5ff', '#ff8ae6')}</g></g></g>` +
+    // Two lanes of mixed traffic: cars, motorcycles, a van, a pickup and a hatchback, one lane each way.
+    lane(road + 8, 1, 15, [
+      { svg: neonCar('#ff2e88', '#7af0ff'), len: 200 },
+      { svg: sportBike('#45e6ff', '#ff4fd8'), len: 100 },
+      { svg: neonVan('#e8e4f2', '#ff4fd8'), len: 206 },
+      { svg: cruiserBike('#ffb347', '#3a2a5a'), len: 112 },
+    ]) +
+    lane(road + 62, -1, 18, [
+      { svg: neonCar('#2ec5ff', '#ff8ae6'), len: 200 },
+      { svg: neonPickup('#ff7a3d', '#ffe46b'), len: 208 },
+      { svg: sportBike('#ffe46b', '#45e6ff'), len: 100 },
+      { svg: neonHatch('#b28cff'), len: 152 },
+      { svg: cruiserBike('#ff3c8e', '#2a1a44'), len: 112 },
+    ]) +
     // The sea below, with the sun's light on it.
     `<rect y="${horizon + 150}" width="${W}" height="${H - horizon - 150}" fill="url(#n-sea)"/>` +
     `<g class="n-wave">${[0, 1, 2, 3, 4].map(i => `<rect x="${660 + i * 14}" y="${horizon + 175 + i * 28}" width="${280 - i * 28}" height="4" fill="#ff8a4c" opacity="${r1(0.6 - i * 0.1)}"/>`).join('')}</g>` +
@@ -688,7 +861,7 @@ export const CUSTOM_THEMES: readonly ShuffleTheme[] = [
   {
     id: 'neon-coast',
     title: 'Neon Coast',
-    blurb: 'A late-night city by the sea: a striped sunset, a flickering skyline, swaying palms and sports cars cruising the coast road.',
+    blurb: 'A late-night city by the sea: a striped sunset, a flickering skyline, people strolling and cycling, and mixed traffic cruising the coast road.',
     window: 'dark',
     glass: { blur: 16, tint: '#1a0b2e', opacity: 0.55 },
     scene: neonCoastSvg,
