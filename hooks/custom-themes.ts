@@ -553,14 +553,17 @@ export function pixelMeadowSvg(fx: MeadowFx = {}, nowMs?: number): string {
   )
 }
 
-/** An original low sports car, side on, facing right: a wedge body, glass, two wheels, a headlight beam. */
+/**
+ * An original low sports car, side on, facing right: the cabin sits toward the back and a long low hood runs to the
+ * nose at the right, where the headlight and its beam are; the red taillight is on the squared-off tail at the left.
+ */
 function neonCar(body: string, trim: string): string {
   return (
-    `<path d="M200 -10L260 -12L250 4L200 6Z" fill="#fff2b3" opacity="0.35"/>` +
-    `<path d="M0 -6L10 -22L70 -30L110 -46L160 -46L196 -24L200 -6L196 4L4 4Z" fill="${body}"/>` +
-    `<path d="M76 -30L114 -42L150 -42L176 -26Z" fill="#1b2140"/>` +
-    `<path d="M2 -14L198 -14" stroke="${trim}" stroke-width="2" opacity="0.9"/>` +
-    `<rect x="190" y="-14" width="8" height="5" fill="#fff6c9"/><rect x="0" y="-14" width="6" height="5" fill="#ff3355"/>` +
+    `<path d="M200 -16L270 -22L262 0L200 -6Z" fill="#fff2b3" opacity="0.35"/>` +
+    `<path d="M0 -4L2 -26L28 -30L50 -46L98 -46L126 -28L188 -22L200 -14L198 4L4 4Z" fill="${body}"/>` +
+    `<path d="M56 -42L96 -42L118 -28L42 -28Z" fill="#1b2140"/>` +
+    `<path d="M2 -12L198 -12" stroke="${trim}" stroke-width="2" opacity="0.9"/>` +
+    `<rect x="191" y="-18" width="8" height="5" fill="#fff6c9"/><rect x="0" y="-24" width="6" height="7" fill="#ff3355"/>` +
     `<circle cx="44" cy="4" r="15" fill="#0b0d18"/><circle cx="44" cy="4" r="6" fill="#8a93b8"/>` +
     `<circle cx="160" cy="4" r="15" fill="#0b0d18"/><circle cx="160" cy="4" r="6" fill="#8a93b8"/>`
   )
