@@ -31,9 +31,13 @@ Every theme has a soft ambient sound to match it: surf for the lagoons, a still 
 - `/theme-shuffle cursor off` / `cursor on`: turn only the mouse glow and cursor shapes off or on.
 - `/theme-shuffle van ACME`: put a badge with your own text (up to 10 letters or digits) on Neon Coast's van, which turns dark with a red stripe. The text is kept on your computer, not in the mod. `van off` goes back to the plain white van.
 
-## Backdrops not moving?
+## Backdrops not moving, or only a colour?
 
-The Claude app draws backdrops without their animation when your system asks apps for less motion. On Windows, turn on **Settings > Accessibility > Visual effects > Animation effects**; on macOS, turn off **Reduce motion** in Accessibility settings. Then restart Claude. theme-shuffle shows this tip once, the first time it runs, and in `/theme-shuffle` help.
+The Claude app draws backdrops without their animation when your system asks apps for less motion. On Windows, turn on **Settings > Accessibility > Visual effects > Animation effects**; on macOS, turn off **Reduce motion** in Accessibility settings.
+
+If you see only the theme's background colour and no picture at all, your system has transparency turned off. The app then draws the frosted glass behind the chat as solid, which covers the picture. On Windows, turn on **Transparency effects** (in the same Visual effects page, or Settings > Personalization > Colors); on macOS, turn off **Reduce transparency** in Accessibility settings.
+
+Then restart Claude, quitting it from the system tray. theme-shuffle shows this tip once, the first time it runs, and in `/theme-shuffle` help.
 
 ## With theme-examples
 

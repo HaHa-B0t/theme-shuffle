@@ -280,9 +280,12 @@ function quietly($: EngineInterface, step: () => Promise<void>): void {
   })
 }
 
-/** Shown in the help and once as a toast: backdrops stand still while Windows asks apps for less motion. */
+/**
+ * Shown in the help and once as a toast. Backdrops stand still while the system asks apps for less motion, and show
+ * only the theme's colour while Windows has transparency off: the app then draws the glass solid, over the picture.
+ */
 const MOTION_TIP =
-  'Backdrops not moving? On Windows, turn on Settings > Accessibility > Visual effects > Animation effects (macOS: turn off Reduce motion), then restart Claude.'
+  'Backdrops not moving, or only a colour? On Windows, turn on Settings > Accessibility > Visual effects > Animation effects and Transparency effects (macOS: turn off Reduce motion and Reduce transparency), then restart Claude.'
 
 const HELP =
   `/${COMMAND} list (pick on a card) | now | hold | on | off | <minutes> | light | dark | all | cursor on|off | van <text> | <theme name>. ` +
@@ -549,10 +552,11 @@ export const register: Register = on => {
       fileBadge = cleanBadge(await $.fs.read(`${$.plugin.root}/badge.txt`).catch(() => ''))
       await syncFx($, await loadSettings($))
     })
-    // Once ever: how to get the backdrops moving if the system asks apps for less motion.
+    // Once ever: how to get the backdrops moving, and drawn at all, if the system asks apps for less motion or no
+    // transparency. A new key from 0.6.7, so people who saw the motion-only tip see this one once too.
     quietly($, async () => {
-      if ((await $.store.get('motion-tip')) === true) return
-      await $.store.set('motion-tip', true)
+      if ((await $.store.get('backdrop-tip')) === true) return
+      await $.store.set('backdrop-tip', true)
       void $.ui.toast(`theme-shuffle: ${MOTION_TIP}`)
     })
     // Once per Claude Code update: can sound files play yet? (Silent; tells you once when they can.)
